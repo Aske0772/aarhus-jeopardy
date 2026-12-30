@@ -1,0 +1,28 @@
+@font-face{font-family:Shrikhand;src:url(../fonts/shrikhand-ext.woff2) format("woff2");unicode-range:U+0100-02AF,U+1E00-1EFF;font-display:swap}
+@font-face{font-family:Shrikhand;src:url(../fonts/shrikhand.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC;font-display:swap}
+@font-face{font-family:Schibsted;src:url(../fonts/schibsted.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{
+  --filt:#0d3b2e;--filt-lys:#1a6a50;--filt-dyb:#072219;
+  --papir:#f6f1e3;--blaek:#1c1209;--gul:#f4b41a;
+  --blaa:#1b57f0;--blaa-dyb:#0b2f9c;--roed:#e3242b;--roed-dyb:#8f0f17;
+  --vis:Shrikhand,"Cooper Black",serif;--tekst:Schibsted,system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font:500 17px/1.4 var(--tekst);color:var(--papir);background:var(--filt);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,.logo{font-family:var(--vis);font-weight:400;line-height:1}
+.knap{padding:.75em 1.2em;border-radius:12px;corner-shape:scoop;font-weight:800;background:var(--gul);color:var(--blaek);box-shadow:0 4px 0 #a87205;transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.knap:active{transform:translateY(4px);box-shadow:0 0 0 #a87205}
+.knap.stor{font-family:var(--vis);font-weight:400;font-size:clamp(22px,2.5vw,36px);padding:.55em 1.1em}
+.knap.lys{background:var(--papir);box-shadow:0 4px 0 #b9ae91}
+.knap.flad{corner-shape:round;border-radius:10px;background:#0003;color:var(--papir);box-shadow:none;padding:.5em .85em;font-weight:700;font-size:15px}
+.knap:disabled{opacity:.75;cursor:default}
+.raekke{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.midt{justify-content:center}
+.lille{font-size:14px;opacity:.75}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

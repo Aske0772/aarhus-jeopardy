@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d3b2e">
+<title>Århus Jeopardy</title>
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/faelles.css">
+<link rel="stylesheet" href="css/vaert.css">
+</head>
+<body data-skaerm="start">
+
+<section id="start" class="skaerm">
+  <h1>Århus<br>Jeopardy</h1>
+  <button id="aabn" class="knap stor" disabled><span id="aabn-tekst">Henter lyd</span><i id="aabn-bar"></i></button>
+  <button id="fortsaet" class="knap lys" hidden>Fortsæt spillet fra sidst</button>
+  <p id="start-fejl" role="status"></p>
+</section>
+
+<section id="lobby" class="skaerm">
+  <div class="lobby-ven">
+    <h1>Århus Jeopardy</h1>
+    <h2>Hvem er med?</h2>
+    <ul id="spillere"></ul>
+    <form id="ny-spiller"><input id="ny-navn" maxlength="14" autocomplete="off" placeholder="Tilføj navn" aria-label="Tilføj navn"><button class="knap lys" type="submit">Tilføj</button></form>
+    <div class="raekke">
+      <button id="til-mix" class="knap stor">Mix hold</button>
+      <button id="start-spil" class="knap lys">Start spillet</button>
+    </div>
+    <p id="sang-status" class="lille"></p>
+  </div>
+  <div class="brik">
+    <div id="qr"></div>
+    <p class="brik-tekst">Scan, og vælg blåt eller rødt hold</p>
+    <p class="brik-url" id="buzz-url"></p>
+    <p class="brik-kode">Kode <b id="kode"></b></p>
+    <div class="mobiler"><span class="m1"><b id="mob1">0</b> på blåt</span><span class="m2"><b id="mob2">0</b> på rødt</span></div>
+    <p class="lille" id="net-status">Forbinder …</p>
+  </div>
+</section>
+
+<section id="mix" class="skaerm">
+  <div class="mixhold b1"><h2>Blåt hold</h2><ol id="mix1"></ol></div>
+  <div class="hjulboks">
+    <div class="hjul-ydre"><canvas id="hjul" width="900" height="900" aria-label="Lykkehjul med navne"></canvas><div id="viser"></div></div>
+    <div class="raekke midt" id="mix-knapper">
+      <button id="mix-start" class="knap stor">Drej hjulet</button>
+      <button id="mix-igen" class="knap lys" hidden>Mix igen</button>
+      <button id="mix-spil" class="knap stor" hidden>Start spillet</button>
+    </div>
+  </div>
+  <div class="mixhold b2"><h2>Rødt hold</h2><ol id="mix2"></ol></div>
+  <div id="mix-navn" aria-live="polite"></div>
+</section>
+
+<section id="tavle" class="skaerm">
+  <header class="top"><span class="logo">Århus Jeopardy</span><span class="luft"></span>
+    <button class="knap flad" id="t-battle">Battle nu</button>
+    <button class="knap flad" id="t-mobil">Mobiler</button>
+    <button class="knap flad musik-knap">Musik til</button>
+    <button class="knap flad" id="t-fuld">Fuld skærm</button>
+    <button class="knap flad" id="t-slut">Slut spillet</button>
+  </header>
+  <div id="braet"></div>
+</section>
+
+<section id="spoerg" class="skaerm">
+  <header class="top">
+    <button class="knap flad" id="q-tilbage">Tilbage</button>
+    <span id="q-kat"></span><span class="luft"></span>
+    <button class="knap flad" id="q-igen">Sig det igen</button>
+    <button class="knap flad musik-knap">Musik til</button>
+  </header>
+  <article id="etiket">
+    <div id="q-top"><span id="q-point"></span><span id="q-note"></span></div>
+    <div id="q-buzz" aria-live="assertive"></div>
+    <p id="q-tekst"></p>
+    <div id="q-ekstra"></div>
+    <div id="q-svar" aria-live="polite"></div>
+    <div id="q-knapper" class="raekke midt"></div>
+  </article>
+</section>
+
+<section id="slut" class="skaerm">
+  <p id="slut-top">Vinderen er</p>
+  <h1 id="slut-navn"></h1>
+  <p id="slut-folk"></p>
+  <div id="slut-tal"></div>
+  <div class="raekke midt"><button id="nyt-spil" class="knap stor">Nyt spil</button><button id="slut-tilbage" class="knap lys">Tilbage til tavlen</button></div>
+</section>
+
+<footer id="hold">
+  <button class="holdknap h1" data-hold="1"><span class="hn"><b>Hold 1</b><small id="folk1"></small></span><span class="giv" id="giv1"></span><span class="tal" id="tal1">0</span></button>
+  <button class="holdknap h2" data-hold="2"><span class="tal" id="tal2">0</span><span class="giv" id="giv2"></span><span class="hn"><b>Hold 2</b><small id="folk2"></small></span></button>
+</footer>
+
+<div id="battle" aria-hidden="true"><div class="halv v1"></div><div class="halv v2"></div><strong>Battle!</strong></div>
+<dialog id="ret"><h2 id="ret-titel"></h2><div class="raekke midt" id="ret-knapper"></div><div class="raekke midt"><button class="knap lys" id="ret-fortryd">Fortryd sidste point</button><button class="knap" id="ret-luk">Luk</button></div></dialog>
+<dialog id="mobil"><div class="brik"><div id="qr2"></div><p class="brik-url" id="buzz-url2"></p><p class="brik-kode">Kode <b id="kode2"></b></p></div><button class="knap" id="mobil-luk">Luk</button></dialog>
+<canvas id="konfetti" aria-hidden="true"></canvas>
+
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/vaert.js"></script>
+</body>
+</html>

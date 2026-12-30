@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d3b2e">
+<title>Buzzer, Århus Jeopardy</title>
+<link rel="icon" href="../ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/faelles.css">
+<link rel="stylesheet" href="../css/buzz.css">
+</head>
+<body data-trin="kode">
+<main id="kode"><h1>Århus Jeopardy</h1><form id="kodeform"><label for="kodefelt">Skriv koden fra skærmen</label><input id="kodefelt" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"><button class="knap stor">Videre</button></form></main>
+<main id="vaelg"><p>Hvilket hold er du på?</p><button class="felt1" data-hold="1"><b>Blåt</b><span>Hold 1</span></button><button class="felt2" data-hold="2"><b>Rødt</b><span>Hold 2</span></button></main>
+<main id="buzz">
+  <header><span id="hold"></span><span id="point"></span><button id="skift" class="knap flad">Skift hold</button></header>
+  <button id="tryk" disabled><span id="tryktekst">Vent</span></button>
+  <p id="status" role="status">Forbinder …</p>
+</main>
+<script src="../vendor/mqtt.min.js"></script>
+<script type="module" src="../js/buzz.js"></script>
+</body>
+</html>
