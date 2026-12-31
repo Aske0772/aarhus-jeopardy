@@ -135,3 +135,5 @@ dialog .knap.lys{background:var(--blaek);color:#fff;box-shadow:0 4px 0 #0004}dia
 .fjern #q-knapper,.fjern .top .knap,.fjern #mix-knapper,.fjern #slut-knapper,.fjern .giv{display:none!important}
 .fjern #t-fuld{display:block!important}html:fullscreen .fjern #t-fuld{display:none!important}
 .fjern.kan-give .hn small{display:block}
+/* Åbnet som app eller i fuld skærm: knappen er overflødig */
+@media (display-mode:fullscreen),(display-mode:standalone){#t-fuld{display:none!important}}

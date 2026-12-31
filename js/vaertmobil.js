@@ -1,5 +1,5 @@
 // Værtens skærm på mobilen: spørgsmål, svar og alle knapper. Den viser kun, hvad tabletten sender, og sender tryk tilbage.
-import { KATEGORIER, FARVER } from './data.js?v=8';
+import { KATEGORIER, FARVER } from './data.js?v=9';
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born.filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const farv = (e, i) => { const f = FARVER[i % FARVER.length]; e.style.setProperty('--ha', f[0]); e.style.setProperty('--hb', f[1]); return e; };
 let sidste = '', retHold = 0, sikker = 0, tidRef = null;

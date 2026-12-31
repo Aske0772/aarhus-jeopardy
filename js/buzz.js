@@ -1,6 +1,6 @@
-import { forbind, tilfaeldigId } from './net.js?v=8';
-import { FARVER } from './data.js?v=8';
-import { visVaert } from './vaertmobil.js?v=8';
+import { forbind, tilfaeldigId } from './net.js?v=9';
+import { FARVER } from './data.js?v=9';
+import { visVaert } from './vaertmobil.js?v=9';
 const VAERT = '__vaert';
 const $ = id => document.getElementById(id);
 const husk = { get: k => { try { return localStorage.getItem('aaj-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('aaj-' + k, v); } catch { /* privat fane */ } } };

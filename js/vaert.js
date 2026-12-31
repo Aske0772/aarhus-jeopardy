@@ -1,9 +1,9 @@
-import { SPILLERE, SPILLER_ID, LYDE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=8';
-import * as lyd from './lyd.js?v=8';
-import { forbind, nyKode } from './net.js?v=8';
-import { findSang, forberedSange } from './sange.js?v=8';
-import { lavHjul } from './hjul.js?v=8';
-import { konfetti } from './konfetti.js?v=8';
+import { SPILLERE, SPILLER_ID, LYDE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=9';
+import * as lyd from './lyd.js?v=9';
+import { forbind, nyKode } from './net.js?v=9';
+import { findSang, forberedSange } from './sange.js?v=9';
+import { lavHjul } from './hjul.js?v=9';
+import { konfetti } from './konfetti.js?v=9';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
