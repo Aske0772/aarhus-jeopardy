@@ -1,5 +1,5 @@
 // Værtens skærm på mobilen: spørgsmål, svar og alle knapper. Den viser kun, hvad tabletten sender, og sender tryk tilbage.
-import { KATEGORIER, FARVER } from './data.js?v=6';
+import { KATEGORIER, FARVER } from './data.js?v=7';
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born.filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const farv = (e, i) => { const f = FARVER[i % FARVER.length]; e.style.setProperty('--ha', f[0]); e.style.setProperty('--hb', f[1]); return e; };
 let sidste = '', retHold = 0, sikker = 0, tidRef = null;
@@ -24,7 +24,7 @@ export function visVaert(boks, { vt, levende, optaget, servere, kommando, skift 
     if (q.valg) dele.push(el('div', { className: 'vvalg' }, ...q.valg.map((t, i) => knap(`${'ABCD'[i]}: ${t}${i === q.rigtig ? ' ✓ rigtigt' : ''}`, () => kommando('valg', i), (i === q.rigtig ? 'ret ' : '') + (i === q.valgt ? 'valgt' : ''), q.afsl))));
     if (q.svar && !q.valg) dele.push(el('p', { className: 'svar' }, el('small', { textContent: 'Svar' }), q.svar));
     else if (!q.valg && !q.afsl && !q.givet) dele.push(el('p', { className: 'svar selv', textContent: 'Du kender svaret og afgør det selv.' }));
-    if (bz) dele.push(farv(el('p', { className: 'buzzet' }, el('b', { textContent: bz.n }), `${bz.s} trykkede først`), q.buzz - 1));
+    if (bz) dele.push(farv(el('p', { className: 'buzzet' }, el('b', { textContent: bz.n }), 'trykkede først'), q.buzz - 1));
     const navne = q.type === 'navn' && !q.afsl && !q.givet && !bz;
     if (navne) dele.push(el('p', { className: 'note', textContent: 'Hvem tænkte du på? Trykket afslører det på tabletten.' }));
     dele.push(el('div', { className: 'handling' + (q.kn.length > 2 ? ' tre' : '') }, ...q.kn.map(k => knap(k.t, () => kommando('knap', { i: k.i, t: k.t }), k.t === 'Forkert' ? 'nej stor' : bz && k.h ? 'ja stor' : k.h ? 'stor' : 'let'))));
@@ -43,7 +43,7 @@ export function visVaert(boks, { vt, levende, optaget, servere, kommando, skift 
       el('footer', {}, knap(vt.musik ? 'Musik til' : 'Musik fra', () => kommando('musik'), 'mini'), knap(sikker ? 'Sikker? Tryk igen' : 'Slut spillet', () => { if (sikker) { sikker = 0; kommando('id', 't-slut'); } else { sikker = 1; igen(); setTimeout(() => { if (sikker) { sikker = 0; igen(); } }, 3500); } }, 'mini')));
   }
   if (vt.sk === 'lobby') return boks.replaceChildren(top('Du er vært'), el('p', { className: 'besked', textContent: 'Tabletten er scenen. Du styrer spillet herfra og ser svarene her.' }), el('ul', { className: 'klar' }, ...vt.hold.map((h, i) => farv(el('li', { className: vt.klar.includes(h.s) ? 'ja' : '', textContent: `${h.s}${vt.klar.includes(h.s) ? ' er klar' : ' mangler'}` }), i))), ...vt.kn.map(id));
-  if (vt.sk === 'mix') return boks.replaceChildren(top('Holdnavne'), el('ul', { className: 'klar' }, ...vt.hold.map((h, i) => farv(el('li', { className: h.n !== h.s ? 'ja' : '', textContent: h.n !== h.s ? `${h.s}: ${h.n}` : h.s }), i))), ...(vt.drejer ? [el('p', { className: 'besked', textContent: 'Hjulet drejer …' })] : vt.kn.map(id)));
+  if (vt.sk === 'mix') return boks.replaceChildren(top('Find lyde'), el('ul', { className: 'klar' }, ...vt.hold.map((h, i) => farv(el('li', { className: h.lyd ? 'ja' : '', textContent: h.lyd ? `${h.s}: ${h.lyd}` : h.s }), i))), ...(vt.drejer ? [el('p', { className: 'besked', textContent: 'Hjulet drejer …' })] : vt.kn.map(id)));
   if (vt.sk === 'slut') return boks.replaceChildren(top('Spillet er slut'), el('ul', { className: 'klar' }, ...vt.hold.map((h, i) => [h, i]).sort((a, b) => b[0].p - a[0].p).map(([h, i]) => farv(el('li', { className: 'ja', textContent: `${h.n}: ${h.p} point` }), i))), ...vt.kn.map(id));
   boks.replaceChildren(top('Vært'), el('p', { className: 'besked', textContent: 'Venter på tabletten …' }));
 }

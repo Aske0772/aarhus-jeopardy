@@ -1,6 +1,6 @@
-import { forbind, tilfaeldigId } from './net.js?v=6';
-import { FARVER } from './data.js?v=6';
-import { visVaert } from './vaertmobil.js?v=6';
+import { forbind, tilfaeldigId } from './net.js?v=7';
+import { FARVER } from './data.js?v=7';
+import { visVaert } from './vaertmobil.js?v=7';
 const VAERT = '__vaert';
 const $ = id => document.getElementById(id);
 const husk = { get: k => { try { return localStorage.getItem('aaj-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('aaj-' + k, v); } catch { /* privat fane */ } } };
@@ -43,7 +43,7 @@ function vis() {
   if (st && !h) { jeg = ''; trin('vaelg'); return; }         // værten har fjernet navnet
   const b = $('tryk'), t = $('tryktekst'), s = $('status'), levende = st && Date.now() - sidst < 7000;
   if (h) farv(document.body, nr);
-  $('hold').textContent = h?.n || jeg; $('hold').style.setProperty('--len', (h?.n || jeg).length); $('point').textContent = h?.doebt ? `${jeg}: ${h.p} point` : '';
+  $('hold').textContent = h?.n || jeg; $('hold').style.setProperty('--len', (h?.n || jeg).length); $('point').textContent = h?.lyd ? `${h.p} point. Din lyd: ${h.lyd}` : '';
   const laast = st?.laast.includes(nr + 1), kan = levende && st.aaben && !laast && trykket !== st.r, fri = levende && !!st.fri;
   document.body.className = 'med' + (st?.vinder && st.vid === mig ? ' foerst' : '') + (fri ? ' fri' : '');
   b.disabled = !kan && !fri; t.textContent = kan ? 'Tryk!' : fri ? 'Prøv lyden' : 'Vent';
@@ -54,7 +54,7 @@ function vis() {
   else if (laast) { t.textContent = 'Forkert'; s.textContent = 'De andre må svare'; }
   else if (kan) s.textContent = 'Første tryk får ordet';
   else if (st.laeser) { t.textContent = 'Klar …'; s.textContent = 'Værten læser op. Gør dig klar!'; }
-  else if (!st.igang) s.textContent = h?.doebt ? 'Du er døbt. Spillet starter snart.' : 'Du er med. Vent på hjulet.';
+  else if (!st.igang) s.textContent = h?.lyd ? 'Du har fået din lyd. Prøv den!' : 'Du er med. Vent på hjulet.';
   else s.textContent = 'Vent på næste spørgsmål';
 }
 function tryk(e) {

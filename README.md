@@ -1,6 +1,6 @@
 # Århus Jeopardy
 
-Festquiz til tablet med buzzere på mobilerne. Hver spiller er sit eget hold, og et lykkehjul giver ham et holdnavn med sin egen knaplyd. Værtsskærmen er forsiden, og mobilerne går på `/buzz/` via QR-koden.
+Festquiz til tablet med buzzere på mobilerne. Hver spiller er sit eget hold, og et lykkehjul bestemmer, hvilken lyd hans knap får. Værtsskærmen er forsiden, og mobilerne går på `/buzz/` via QR-koden.
 
 - Vælger man "Vært" på mobilen, bliver den fjernbetjening med spørgsmål og svar, og tabletten viser kun det visuelle.
 - Alt indhold (navne, spørgsmål, battles, sange) ligger i `js/data.js`.

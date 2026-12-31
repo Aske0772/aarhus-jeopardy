@@ -2,21 +2,21 @@
 // Ændrer du en tekst, siger stemmen stadig den gamle, til lydfilen i audio/vo/ (samme id) er skiftet.
 
 export const SPILLERE = ['Iller', 'Jyt Dyt', 'Spinaten'];
-export const NAVNE_LYD = { 'Iller': 'n_iller', 'Jyt Dyt': 'n_jytdyt', 'Spinaten': 'n_spinaten' };
+// Stemmelinjer pr. spiller: n_ (navn), p_ (point) og v_ (vinder)
+export const SPILLER_ID = { 'Iller': 'iller', 'Jyt Dyt': 'jytdyt', 'Spinaten': 'spinaten' };
 
-// Holdnavnene på hjulet. Hvert navn har sin egen knaplyd (audio/sfx/h_<id>.mp3)
-// og fire stemmelinjer: d_ (dåb), k_ (kald), p_ (point) og v_ (vinder).
-export const HOLDNAVNE = [
-  { id: 'vaadefis', navn: 'Våde Fis' },
-  { id: 'stivkuling', navn: 'Stiv Kuling' },
-  { id: 'bollebanden', navn: 'Bollebanden' },
-  { id: 'brunstigeelge', navn: 'Brunstige Elge' },
-  { id: 'morgenrejsningen', navn: 'Morgenrejsningen' },
-  { id: 'noeddeknaekkerne', navn: 'Nøddeknækkerne' },
-  { id: 'slappepoelser', navn: 'Slappe Pølser' },
-  { id: 'bagdoersbanden', navn: 'Bagdørsbanden' },
-  { id: 'numsegnubberne', navn: 'Numsegnubberne' },
-  { id: 'koldekugler', navn: 'Kolde Kugler' },
+// Lydene på hjulet. Selve lyden er audio/sfx/h_<id>.mp3, og stemmen præsenterer den med d_<id>.
+export const LYDE = [
+  { id: 'prut', navn: 'Prut' },
+  { id: 'stoen', navn: 'Støn' },
+  { id: 'bajer', navn: 'Åbnet bajer' },
+  { id: 'skraal', navn: 'Skrålende mand' },
+  { id: 'barn', navn: 'Skrigende barn' },
+  { id: 'opera', navn: 'Operatone' },
+  { id: 'fuck', navn: 'Fuck …' },
+  { id: 'boevs', navn: 'Bøvs' },
+  { id: 'seng', navn: 'Knirkende seng' },
+  { id: 'elg', navn: 'Elg i brunst' },
 ];
 // Én farve pr. spiller, i rækkefølge: [klar, mørk, lys]
 export const FARVER = [['#1b57f0', '#0b2f9c', '#8fb0ff'], ['#e3242b', '#8f0f17', '#ff9a9d'], ['#7a2be0', '#3f0f8a', '#cdaaff'], ['#d65f00', '#7c3500', '#ffc08a'], ['#c4156c', '#6e063a', '#ff9acb'], ['#08848a', '#034a4e', '#8be0e4']];
@@ -106,11 +106,10 @@ export const SANGPULJE = {
   ],
 };
 
-export const VO = ['intro', 'mix_start', 'mix_done', ...Object.values(NAVNE_LYD), 
-  ...HOLDNAVNE.flatMap(h => ['d_', 'k_', 'p_', 'v_'].map(f => f + h.id)), 'ok_1', 'ok_2', 'ok_3', 'ok_4', 'no_1', 'no_2', 'no_3', 'no_4',
+export const VO = ['intro', 'mix_start', 'mix_done', ...Object.values(SPILLER_ID).flatMap(i => ['n_' + i, 'p_' + i, 'v_' + i]), ...LYDE.map(l => 'd_' + l.id), 'ok_1', 'ok_2', 'ok_3', 'ok_4', 'no_1', 'no_2', 'no_3', 'no_4',
   'frit', 'uafgjort', 'sidste', 'sandt', 'falsk', 'tilb_intro', 'tilb_svar',
   'baby_intro', 'baby_10', 'baby_slut', 'battle_1', 'battle_2', 'battle_3',
   ...KATEGORIER.flatMap(k => k.spm.flatMap(s => ['fakta', 'sang', 'million'].includes(k.type) ? [s.id, s.id + '_s'] : [s.id])),
   ...BATTLES.map(b => b.id)];
-export const SFX = [...HOLDNAVNE.map(h => 'h_' + h.id), 'rigtig', 'forkert', 'jubel', 'aww', 'trommer', 'alarm', 'tik', 'lander', 'vaelg', 'afslor', 'gong', 'ur', 'moenter', 'airhorn', 'pop'];
+export const SFX = [...LYDE.map(l => 'h_' + l.id), 'rigtig', 'forkert', 'jubel', 'aww', 'trommer', 'alarm', 'tik', 'lander', 'vaelg', 'afslor', 'gong', 'ur', 'moenter', 'airhorn', 'pop'];
 export const MUSIK = ['lobby', 'taenk', 'battle', 'baby90', 'hjul', 'vinder'];

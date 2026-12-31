@@ -1,9 +1,9 @@
-import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=6';
-import * as lyd from './lyd.js?v=6';
-import { forbind, nyKode } from './net.js?v=6';
-import { findSang, forberedSange } from './sange.js?v=6';
-import { lavHjul } from './hjul.js?v=6';
-import { konfetti } from './konfetti.js?v=6';
+import { SPILLERE, SPILLER_ID, LYDE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=7';
+import * as lyd from './lyd.js?v=7';
+import { forbind, nyKode } from './net.js?v=7';
+import { findSang, forberedSange } from './sange.js?v=7';
+import { lavHjul } from './hjul.js?v=7';
+import { konfetti } from './konfetti.js?v=7';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
@@ -12,7 +12,7 @@ const bland = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { 
 const en = a => a[Math.floor(Math.random() * a.length)];
 const MAKS = FARVER.length;
 const ALLE = KATEGORIER.flatMap(k => k.spm.map(s => ({ ...s, kat: k })));
-const GEM = 'aarhus-jeopardy-3';
+const GEM = 'aarhus-jeopardy-4';
 
 /* ---------- tilstand ---------- */
 let S = nytSpil();
@@ -22,8 +22,10 @@ const mobiler = new Map();            // id -> {spiller, set}
 
 // Hver spiller er sit eget hold. Et hold kendes på sit nummer: 1 er den første i S.spillere.
 const holdene = () => S.spillere.map((_, i) => i + 1);
-const navnId = h => S.navne[h];
-const holdnavn = h => HOLDNAVNE.find(x => x.id === S.navne[h])?.navn || S.spillere[h - 1];
+const lydId = h => S.lyde[h];
+const holdnavn = h => S.spillere[h - 1];
+const lydnavn = h => LYDE.find(x => x.id === S.lyde[h])?.navn || '';
+const sigFor = (f, h) => SPILLER_ID[holdnavn(h)] ? lyd.sig(f + SPILLER_ID[holdnavn(h)]) : true;   // tilføjede navne har ingen stemme
 const farve = h => FARVER[(h - 1) % MAKS];
 const kast = h => [farve(h)[0], farve(h)[2], '#f6f1e3'];
 const plads = h => (h - .5) / S.spillere.length;
@@ -33,7 +35,7 @@ function nytSpil(behold = {}) {
   // Battles spredes tilfældigt mellem spørgsmålene, aldrig to lige efter hinanden og ikke efter det første.
   const n = ALLE.length - 2, k = Math.min(BATTLES.length, Math.floor((n + 1) / 2));
   const vaelg = bland(Array.from({ length: n - k + 1 }, (_, i) => i)).slice(0, k).sort((a, b) => a - b);
-  return { kode: nyKode(), spillere: [...SPILLERE], navne: {}, point: {}, brugt: [], spillet: 0,
+  return { kode: nyKode(), spillere: [...SPILLERE], lyde: {}, point: {}, brugt: [], spillet: 0,
     battles: bland(BATTLES.map(b => b.id)), battleEfter: vaelg.map((v, i) => v + i + 2), set: {}, log: [], igang: false, ...behold };
 }
 const gem = () => { try { localStorage.setItem(GEM, JSON.stringify(S)); } catch { /* privat fane */ } };
@@ -62,7 +64,7 @@ let ventende = 0;
 const opdater = () => { clearTimeout(ventende); ventende = setTimeout(udsend, 40); };
 function udsend() {
   sendTilVaert();
-  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, vaert: vaert.id, laeser: !!R && !R.startet && !R.givet && !R.afsloeret, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
+  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, vaert: vaert.id, laeser: !!R && !R.startet && !R.givet && !R.afsloeret, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, lyd: lydnavn(i + 1) })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
 }
 setInterval(udsend, 1500);
 setInterval(() => { let aendret = false; for (const [id, m] of mobiler) if (Date.now() - m.set > 14000) { mobiler.delete(id); aendret = true; } if (aendret) visMobiler(); }, 3000);
@@ -78,7 +80,7 @@ const sidstFri = {};
 const maaTrykkeFrit = () => !R && !mixer && !laaser && ['lobby', 'mix', 'tavle'].includes(document.body.dataset.skaerm);
 function friTryk(h) {
   if (!maaTrykkeFrit() || Date.now() - (sidstFri[h] || 0) < 1200) return; sidstFri[h] = Date.now();
-  lyd.sfx(navnId(h) ? 'h_' + navnId(h) : 'pop');
+  lyd.sfx(lydId(h) ? 'h_' + lydId(h) : 'pop');
   const b = document.querySelector(`.holdknap[data-hold="${h}"], .daab[data-hold="${h}"]`); if (b) { b.classList.remove('ryk'); void b.offsetWidth; b.classList.add('ryk'); }
 }
 
@@ -116,7 +118,7 @@ function sendTilVaert() {
   if (!vaert.id || !net) return;
   const sk = document.body.dataset.skaerm, r = R;
   const kn = boks => [...$(boks).querySelectorAll('button')].filter(b => !b.hidden).map(b => ({ id: b.id, t: b.textContent, d: b.disabled }));
-  const m = { k: 'vt', til: vaert.id, sk, r: runde, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0 })), musik: lyd.musikErTil(), log: S.log.length };
+  const m = { k: 'vt', til: vaert.id, sk, r: runde, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, lyd: lydnavn(i + 1) })), musik: lyd.musikErTil(), log: S.log.length };
   if (sk === 'lobby') { m.kn = kn('lobby-knapper'); m.klar = S.spillere.filter(n => [...mobiler.values()].some(x => x.spiller === n)); }
   else if (sk === 'mix') { m.kn = mixer ? [] : kn('mix-knapper'); m.drejer = mixer; }
   else if (sk === 'tavle') { m.brugt = S.brugt; m.battles = S.battles.length; m.battlePaaVej = laaser; }
@@ -152,25 +154,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) vaag
 
 function tilLobby() { skaerm('lobby'); visSpillere(); }
 function visSpillere() {
-  $('spillere').replaceChildren(...S.spillere.map(n => { const b = el('button', { textContent: '×', ariaLabel: `Fjern ${n}` }); b.onclick = () => { S.spillere = S.spillere.filter(x => x !== n); S.navne = {}; visSpillere(); }; return el('li', {}, n, b); }));
+  $('spillere').replaceChildren(...S.spillere.map(n => { const b = el('button', { textContent: '×', ariaLabel: `Fjern ${n}` }); b.onclick = () => { S.spillere = S.spillere.filter(x => x !== n); S.lyde = {}; visSpillere(); }; return el('li', {}, n, b); }));
   $('til-mix').disabled = $('start-spil').disabled = S.spillere.length < 2; visMobiler(); udsend();
 }
-$('ny-spiller').onsubmit = e => { e.preventDefault(); const n = $('ny-navn').value.trim(); if (n && !S.spillere.includes(n) && S.spillere.length < MAKS) { S.spillere.push(n); S.navne = {}; } $('ny-navn').value = ''; $('ny-navn').blur(); visSpillere(); };
+$('ny-spiller').onsubmit = e => { e.preventDefault(); const n = $('ny-navn').value.trim(); if (n && !S.spillere.includes(n) && S.spillere.length < MAKS) { S.spillere.push(n); S.lyde = {}; } $('ny-navn').value = ''; $('ny-navn').blur(); visSpillere(); };
 $('start-spil').onclick = () => startSpil();
 function startSpil() {
-  const ledige = bland(HOLDNAVNE.map(x => x.id).filter(id => !Object.values(S.navne).includes(id)));
-  for (const h of holdene()) { S.navne[h] ||= ledige.pop(); S.point[h] ||= 0; }
+  const ledige = bland(LYDE.map(x => x.id).filter(id => !Object.values(S.lyde).includes(id)));
+  for (const h of holdene()) { S.lyde[h] ||= ledige.pop(); S.point[h] ||= 0; }
   lyd.stille(); S.igang = true; gem(); lyd.sfx('airhorn'); tilTavle(); }
 
-/* ---------- hjulet giver holdnavne ---------- */
+/* ---------- hjulet giver knaplyde ---------- */
 const hjul = lavHjul($('hjul'), $('viser'));
 document.fonts?.load('80px Shrikhand', 'Å').then(() => hjul.tegn());
 let naeste = 1;
 $('til-mix').onclick = () => { skaerm('mix'); nulMix(); lyd.musik('hjul'); lyd.sig('mix_start'); };
-function nulMix() { S.navne = {}; naeste = 1; hjul.saet(bland(HOLDNAVNE.map(x => x.navn))); visDaab(); udsend(); }
+function nulMix() { S.lyde = {}; naeste = 1; hjul.saet(bland(LYDE.map(x => x.navn))); visDaab(); udsend(); }
 function visDaab(ny) {
   $('daabsliste').replaceChildren(...S.spillere.map((n, i) => {
-    const h = i + 1, li = malet(el('li', { className: 'daab' + (S.navne[h] ? ' doebt' : '') + (h === ny ? ' ny' : ''), }, el('small', { textContent: n }), el('b', { textContent: S.navne[h] ? holdnavn(h) : '?' })), h);
+    const h = i + 1, li = malet(el('li', { className: 'daab' + (S.lyde[h] ? ' doebt' : '') + (h === ny ? ' ny' : ''), }, el('small', { textContent: n }), el('b', { textContent: S.lyde[h] ? lydnavn(h) : '?' })), h);
     li.dataset.hold = h; return li;
   }));
   const faerdig = naeste > S.spillere.length;
@@ -179,14 +181,14 @@ function visDaab(ny) {
 }
 async function drej() {
   if (mixer) return; mixer = true; const h = naeste, spiller = S.spillere[h - 1]; udsend();
-  $('mix-start').hidden = true; if (NAVNE_LYD[spiller]) lyd.sig(NAVNE_LYD[spiller]); else lyd.stille();
-  const taget = Object.values(S.navne), valgt = en(HOLDNAVNE.filter(x => !taget.includes(x.id)));
+  $('mix-start').hidden = true; lyd.stille(); sigFor('n_', h);
+  const taget = Object.values(S.lyde), valgt = en(LYDE.filter(x => !taget.includes(x.id)));
   await hjul.drej(valgt.navn, 5); lyd.sfx('lander', { vol: .7 }); await vent(350);
   const tale = lyd.sig('d_' + valgt.id); await vent(1250);
   const m = $('mix-navn'); m.textContent = valgt.navn; m.style.setProperty('--len', valgt.navn.length); malet(m, h); m.classList.remove('vis'); void m.offsetWidth; m.classList.add('vis');
-  konfetti(kast(h), 50, .5, .8); S.navne[h] = valgt.id; naeste++; await tale;
+  konfetti(kast(h), 50, .5, .8); S.lyde[h] = valgt.id; naeste++; await tale;
   lyd.sfx('h_' + valgt.id); visDaab(h); $('mix-start').hidden = $('mix-igen').hidden = $('mix-spil').hidden = true; await vent(1500);
-  hjul.saet(bland(HOLDNAVNE.filter(x => !Object.values(S.navne).includes(x.id)).map(x => x.navn)));
+  hjul.saet(bland(LYDE.filter(x => !Object.values(S.lyde).includes(x.id)).map(x => x.navn)));
   mixer = false; visDaab(); gem(); udsend();
   if (naeste > S.spillere.length) { lyd.sfx('jubel'); konfetti([...holdene().flatMap(kast), '#f4b41a'], 120); lyd.sig('mix_done'); }
 }
@@ -204,7 +206,7 @@ $('braet').replaceChildren(...KATEGORIER.map(k => {
 function bygHold() {
   $('hold').style.setProperty('--n', S.spillere.length); $('hold').classList.toggle('taet', S.spillere.length > 3);
   $('hold').replaceChildren(...holdene().map(h => {
-    const b = malet(el('button', { className: 'holdknap' }, el('span', { className: 'hn' }, el('b', { textContent: holdnavn(h) }), el('small', { textContent: S.spillere[h - 1] }), el('span', { className: 'giv', id: 'giv' + h })), el('span', { className: 'tal', id: 'tal' + h, textContent: S.point[h] || 0 })), h);
+    const b = malet(el('button', { className: 'holdknap' }, el('span', { className: 'hn' }, el('b', { textContent: holdnavn(h) }), el('small', { textContent: lydnavn(h) }), el('span', { className: 'giv', id: 'giv' + h })), el('span', { className: 'tal', id: 'tal' + h, textContent: S.point[h] || 0 })), h);
     b.dataset.hold = h; b.style.setProperty('--len', holdnavn(h).length); b.onclick = () => { if (R) giv(h); else visRet(h); }; return b;
   }));
   // battle-skærmen deles i lige så mange skrå felter, som der er hold
@@ -311,10 +313,10 @@ function tryk(h, id) {
   const r = R; if (!r?.aaben || r.buzz || r.givet || r.laast.has(h)) return;
   r.aaben = false; r.buzz = h; r.buzzId = id; udsend();
   lyd.stille(); pauseUr(); lyd.sangPause(); plade(); lyd.musik(null);
-  lyd.sfx('h_' + navnId(h)); const e = malet($('etiket'), h); e.classList.remove('bz'); void e.offsetWidth; e.classList.add('bz');
-  $('q-buzz').replaceChildren(holdnavn(h) + '!', el('small', { textContent: S.spillere[h - 1] })); $('q-buzz').style.setProperty('--len', holdnavn(h).length); konfetti(kast(h), 22, plads(h), .95);
+  const knaplyd = lyd.sfx('h_' + lydId(h)); const e = malet($('etiket'), h); e.classList.remove('bz'); void e.offsetWidth; e.classList.add('bz');
+  $('q-buzz').replaceChildren(holdnavn(h) + '!'); $('q-buzz').style.setProperty('--len', holdnavn(h).length); konfetti(kast(h), 22, plads(h), .95);
   knapper(); holdKnapper();
-  setTimeout(() => { if (gaelder(r) && r.buzz === h && !r.givet) lyd.sig('k_' + navnId(h)); }, 1100);
+  setTimeout(() => { if (gaelder(r) && r.buzz === h && !r.givet) { knaplyd.daemp(); sigFor('n_', h); } }, Math.min(knaplyd.dur, 1.9) * 1000);
 }
 async function forkert() {
   const r = R; if (!r?.buzz) return; const h = r.buzz;
@@ -340,7 +342,7 @@ async function giv(h) {
   if (!r.afsloeret && !['sandt', 'navn'].includes(r.type) && (r.type !== 'battle' || r.sang)) visSvar(r);
   knapper(); holdKnapper();
   await vent(500); if (!gaelder(r)) return;
-  if (await lyd.sig('ok_' + en([1, 2, 3, 4])) && gaelder(r)) await lyd.sig('p_' + navnId(h));
+  if (await lyd.sig('ok_' + en([1, 2, 3, 4])) && gaelder(r)) await sigFor('p_', h);
 }
 
 function visRet(h) {
@@ -372,7 +374,7 @@ async function afsloerSandt(sandt) {
 }
 async function afsloerNavn(navn) {
   const r = R; if (!r || r.afsloeret) return; foerSvar(r); lyd.sfx('trommer'); await vent(1100); if (!gaelder(r)) return;
-  await lyd.sig('tilb_svar'); if (!gaelder(r)) return; stempel(navn + '!'); konfetti(['#c3b0ff', '#f6f1e3'], 40, .5, .7); if (NAVNE_LYD[navn]) await lyd.sig(NAVNE_LYD[navn]);
+  await lyd.sig('tilb_svar'); if (!gaelder(r)) return; stempel(navn + '!'); konfetti(['#c3b0ff', '#f6f1e3'], 40, .5, .7); if (SPILLER_ID[navn]) await lyd.sig('n_' + SPILLER_ID[navn]);
 }
 
 /* ---------- sange ---------- */
@@ -435,10 +437,10 @@ async function slut() {
   lyd.musik(null); lyd.stille(); lyd.sfx('trommer'); await vent(2700);
   const stilling = holdene().map(h => [h, S.point[h] || 0]).sort((a, b) => b[1] - a[1]), v = stilling[0][1] === stilling[1]?.[1] ? 0 : stilling[0][0];
   const s = $('slut'); s.className = 'skaerm' + (v ? ' vundet' : ''); if (v) malet(s, v);
-  const navn = v ? holdnavn(v) : 'Uafgjort'; $('slut-top').textContent = v ? 'Vinderen er' : 'Det ender'; $('slut-navn').textContent = navn; $('slut-navn').style.setProperty('--len', navn.length); $('slut-folk').textContent = v ? S.spillere[v - 1] : '';
-  $('slut-tal').replaceChildren(...stilling.map(([h, p]) => el('p', { textContent: `${holdnavn(h)} (${S.spillere[h - 1]}): ${p} point` }))); skaerm('slut'); udsend();
+  const navn = v ? holdnavn(v) : 'Uafgjort'; $('slut-top').textContent = v ? 'Vinderen er' : 'Det ender'; $('slut-navn').textContent = navn; $('slut-navn').style.setProperty('--len', navn.length); $('slut-folk').textContent = '';
+  $('slut-tal').replaceChildren(...stilling.map(([h, p]) => el('p', { textContent: `${holdnavn(h)}: ${p} point` }))); skaerm('slut'); udsend();
   if (v) { lyd.musik('vinder'); lyd.sfx('jubel'); const fest = () => { if (document.body.dataset.skaerm === 'slut') { konfetti([...kast(v), '#f4b41a'], 70, .15 + Math.random() * .7, 1); setTimeout(fest, 1500); } }; fest(); }
-  await vent(900); lyd.sig(v ? 'v_' + navnId(v) : 'uafgjort');
+  await vent(900); if (v) { lyd.sfx('h_' + lydId(v)); await vent(1500); sigFor('v_', v); } else lyd.sig('uafgjort');
 }
 $('slut-tilbage').onclick = () => { lyd.stille(); tilTavle(); };
 $('nyt-spil').onclick = () => { lyd.stille(); S = nytSpil({ kode: S.kode, spillere: S.spillere }); gem(); tilLobby(); lyd.musik('lobby'); };

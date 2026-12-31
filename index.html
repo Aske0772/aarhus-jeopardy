@@ -10,8 +10,8 @@
 <title>Århus Jeopardy</title>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/faelles.css?v=6">
-<link rel="stylesheet" href="css/vaert.css?v=6">
+<link rel="stylesheet" href="css/faelles.css?v=7">
+<link rel="stylesheet" href="css/vaert.css?v=7">
 </head>
 <body data-skaerm="start">
 
@@ -29,7 +29,7 @@
     <ul id="spillere"></ul>
     <form id="ny-spiller"><input id="ny-navn" maxlength="14" autocomplete="off" placeholder="Tilføj navn" aria-label="Tilføj navn"><button class="knap lys" type="submit">Tilføj</button></form>
     <div class="raekke" id="lobby-knapper">
-      <button id="til-mix" class="knap stor">Find holdnavne</button>
+      <button id="til-mix" class="knap stor">Find lyde</button>
       <button id="start-spil" class="knap lys">Start spillet</button>
     </div>
     <p id="sang-status" class="lille"></p>
@@ -45,9 +45,9 @@
 </section>
 
 <section id="mix" class="skaerm">
-  <div class="hjulboks"><div class="hjul-ydre"><canvas id="hjul" width="1100" height="1100" aria-label="Lykkehjul med holdnavne"></canvas><div id="viser"></div></div></div>
+  <div class="hjulboks"><div class="hjul-ydre"><canvas id="hjul" width="1100" height="1100" aria-label="Lykkehjul med lyde"></canvas><div id="viser"></div></div></div>
   <div class="daabsboks">
-    <h2>Hvad skal I hedde?</h2>
+    <h2>Hvilken lyd får I?</h2>
     <ol id="daabsliste"></ol>
     <div class="raekke" id="mix-knapper">
       <button id="mix-start" class="knap stor">Drej hjulet</button>
@@ -103,6 +103,6 @@
 
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/vaert.js?v=6"></script>
+<script type="module" src="js/vaert.js?v=7"></script>
 </body>
 </html>
