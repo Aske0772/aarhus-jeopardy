@@ -17,3 +17,5 @@ main{display:none;height:100%;padding:max(18px,env(safe-area-inset-top)) 18px ma
 .fri #tryk{background:var(--ha);color:#fff;box-shadow:0 18px 0 #0006;font-size:clamp(34px,11vw,64px)}.fri #tryk:active{box-shadow:0 2px 0 #0006}
 #status{font-weight:800;font-size:20px;text-align:center;min-height:2.8em}
 @media (orientation:landscape){#tryk{width:min(60vh,60vw)}}
+
+#navne .vaertknap{background:var(--gul);color:var(--blaek);font-size:clamp(34px,11vw,64px)}#navne .vaertknap:disabled{opacity:.45;font-size:26px}[data-trin=vaert] #vaert{display:flex}

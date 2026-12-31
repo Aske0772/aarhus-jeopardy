@@ -10,8 +10,8 @@
 <title>Århus Jeopardy</title>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/faelles.css?v=5">
-<link rel="stylesheet" href="css/vaert.css?v=5">
+<link rel="stylesheet" href="css/faelles.css?v=6">
+<link rel="stylesheet" href="css/vaert.css?v=6">
 </head>
 <body data-skaerm="start">
 
@@ -28,7 +28,7 @@
     <h2>Hvem er med?</h2>
     <ul id="spillere"></ul>
     <form id="ny-spiller"><input id="ny-navn" maxlength="14" autocomplete="off" placeholder="Tilføj navn" aria-label="Tilføj navn"><button class="knap lys" type="submit">Tilføj</button></form>
-    <div class="raekke">
+    <div class="raekke" id="lobby-knapper">
       <button id="til-mix" class="knap stor">Find holdnavne</button>
       <button id="start-spil" class="knap lys">Start spillet</button>
     </div>
@@ -91,7 +91,7 @@
   <h1 id="slut-navn"></h1>
   <p id="slut-folk"></p>
   <div id="slut-tal"></div>
-  <div class="raekke midt"><button id="nyt-spil" class="knap stor">Nyt spil</button><button id="slut-tilbage" class="knap lys">Tilbage til tavlen</button></div>
+  <div class="raekke midt" id="slut-knapper"><button id="nyt-spil" class="knap stor">Nyt spil</button><button id="slut-tilbage" class="knap lys">Tilbage til tavlen</button></div>
 </section>
 
 <footer id="hold"></footer>
@@ -103,6 +103,6 @@
 
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/vaert.js?v=5"></script>
+<script type="module" src="js/vaert.js?v=6"></script>
 </body>
 </html>

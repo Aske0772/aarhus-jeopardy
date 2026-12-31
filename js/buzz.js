@@ -1,10 +1,13 @@
-import { forbind, tilfaeldigId } from './net.js?v=5';
-import { FARVER } from './data.js?v=5';
+import { forbind, tilfaeldigId } from './net.js?v=6';
+import { FARVER } from './data.js?v=6';
+import { visVaert } from './vaertmobil.js?v=6';
+const VAERT = '__vaert';
 const $ = id => document.getElementById(id);
 const husk = { get: k => { try { return localStorage.getItem('aaj-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('aaj-' + k, v); } catch { /* privat fane */ } } };
 let mig = null; try { mig = sessionStorage.getItem('aaj-id'); } catch { /* */ }
 if (!mig) { mig = tilfaeldigId(); try { sessionStorage.setItem('aaj-id', mig); } catch { /* */ } }
-let kode = '', jeg = '', net = null, st = null, sidst = 0, servere = 0, trykket = -1, visteNavne = '';
+let vaertId = husk.get('vaert-id'); if (!vaertId) { vaertId = tilfaeldigId(); husk.set('vaert-id', vaertId); }
+let kode = '', jeg = '', vt = null, net = null, st = null, sidst = 0, servere = 0, trykket = -1, visteNavne = '';
 
 const trin = t => { document.body.dataset.trin = t; };
 const farv = (e, i) => { const f = FARVER[i % FARVER.length]; e.style.setProperty('--ha', f[0]); e.style.setProperty('--hb', f[1]); return e; };
@@ -12,13 +15,16 @@ function saetKode(k) {
   k = k.toUpperCase().replace(/[^A-Z]/g, ''); if (k.length !== 4) return;
   if (k !== kode) { kode = k; net?.luk(); st = null; visteNavne = ''; net = forbind(kode, 'mobil', modtag, n => { servere = n; if (n) hej(); vis(); }); }
   if (location.hash !== '#' + k) history.replaceState(null, '', '#' + k);
-  jeg = husk.get('navn-' + k) || ''; trin(jeg ? 'buzz' : 'vaelg'); vis(); if (jeg) vaagen();
+  jeg = husk.get('navn-' + k) || ''; trin(jeg === VAERT ? 'vaert' : jeg ? 'buzz' : 'vaelg'); vis(); if (jeg) vaagen();
 }
-function vaelg(navn) { jeg = navn; husk.set('navn-' + kode, navn); trin('buzz'); hej(); vis(); vaagen(); }
-const hej = () => { if (jeg) net?.send({ k: 'hej', id: mig, s: jeg }); };
+function vaelg(navn) { jeg = navn; husk.set('navn-' + kode, navn); trin(navn === VAERT ? 'vaert' : 'buzz'); hej(); vis(); vaagen(); }
+const hej = () => { if (jeg) net?.send({ k: 'hej', id: jeg === VAERT ? vaertId : mig, s: jeg }); };
 setInterval(() => { hej(); vis(); }, 4000);
 
+const kommando = (c, a) => { net.send({ k: 'v', id: vaertId, s: VAERT, c, a, r: vt?.r }); navigator.vibrate?.(20); };
+const skift = () => { jeg = ''; husk.set('navn-' + kode, ''); vt = null; document.body.className = ''; trin('vaelg'); vis(); };
 function modtag(m) {
+  if (m.k === 'vt') { if (jeg === VAERT && m.til === vaertId) { if (m.q?.buzz && !vt?.q?.buzz) navigator.vibrate?.([120, 60, 120]); vt = m; sidst = Date.now(); vis(); } return; }
   if (m.k !== 'st' || !Array.isArray(m.hold)) return; const foer = st; st = m; sidst = Date.now();
   if (m.aaben && !foer?.aaben) navigator.vibrate?.(40);
   if (m.vinder && !foer?.vinder && m.vid === mig) navigator.vibrate?.([90, 50, 160]);
@@ -26,11 +32,13 @@ function modtag(m) {
 }
 function visNavne() {
   $('hvem').textContent = st ? 'Hvem er du?' : 'Finder spillet …';
-  const n = JSON.stringify(st?.hold.map(h => h.s) || []); if (n === visteNavne) return; visteNavne = n;
+  const optaget = !!st?.vaert && st.vaert !== vaertId, n = JSON.stringify([st?.hold.map(h => h.s), optaget]); if (n === visteNavne) return; visteNavne = n;
   $('navne').replaceChildren(...(st?.hold || []).map((h, i) => { const b = farv(document.createElement('button'), i); b.textContent = h.s; b.onclick = () => vaelg(h.s); return b; }));
+  if (st) { const b = document.createElement('button'); b.className = 'vaertknap'; b.textContent = optaget ? 'Vært (optaget)' : 'Vært'; b.disabled = optaget; b.onclick = () => vaelg(VAERT); $('navne').append(b); }
 }
 function vis() {
   visNavne(); if (!jeg) return;
+  if (jeg === VAERT) { document.body.className = 'er-vaert'; return visVaert($('vaert'), { vt, levende: st && Date.now() - sidst < 7000, optaget: !!st?.vaert && st.vaert !== vaertId, servere, kommando, skift }); }
   const nr = st ? st.hold.findIndex(h => h.s === jeg) : -1, h = st?.hold[nr];
   if (st && !h) { jeg = ''; trin('vaelg'); return; }         // værten har fjernet navnet
   const b = $('tryk'), t = $('tryktekst'), s = $('status'), levende = st && Date.now() - sidst < 7000;
@@ -57,7 +65,7 @@ function tryk(e) {
 }
 $('tryk').addEventListener('pointerdown', tryk);
 $('tryk').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') tryk(e); });
-$('skift').onclick = () => { jeg = ''; husk.set('navn-' + kode, ''); trin('vaelg'); vis(); };
+$('skift').onclick = skift;
 $('kodeform').onsubmit = e => { e.preventDefault(); saetKode($('kodefelt').value); };
 addEventListener('hashchange', () => saetKode(location.hash.slice(1)));
 async function vaagen() { try { await navigator.wakeLock?.request('screen'); } catch { /* */ } }

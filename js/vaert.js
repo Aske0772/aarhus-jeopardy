@@ -1,9 +1,9 @@
-import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=5';
-import * as lyd from './lyd.js?v=5';
-import { forbind, nyKode } from './net.js?v=5';
-import { findSang, forberedSange } from './sange.js?v=5';
-import { lavHjul } from './hjul.js?v=5';
-import { konfetti } from './konfetti.js?v=5';
+import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=6';
+import * as lyd from './lyd.js?v=6';
+import { forbind, nyKode } from './net.js?v=6';
+import { findSang, forberedSange } from './sange.js?v=6';
+import { lavHjul } from './hjul.js?v=6';
+import { konfetti } from './konfetti.js?v=6';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
@@ -39,12 +39,13 @@ function nytSpil(behold = {}) {
 const gem = () => { try { localStorage.setItem(GEM, JSON.stringify(S)); } catch { /* privat fane */ } };
 const hentGemt = () => { try { return JSON.parse(localStorage.getItem(GEM)); } catch { return null; } };
 
-const skaerm = navn => { document.body.dataset.skaerm = navn; };
+const skaerm = navn => { document.body.dataset.skaerm = navn; opdater(); };
 
 /* ---------- mobiler ---------- */
 function start_net() {
   net?.luk();
   net = forbind(S.kode, 'vaert', m => {
+    if (m.s === VAERT) return vaertBesked(m);
     const h = S.spillere.indexOf(m.s) + 1;
     if (m.k === 'hej') { const ny = mobiler.get(m.id)?.spiller !== m.s; mobiler.set(m.id, { spiller: m.s, set: Date.now() }); if (ny) { if (h && document.body.dataset.skaerm === 'lobby') lyd.sfx('pop'); visMobiler(); udsend(); } }
     if (m.k === 'tryk' && h) { mobiler.set(m.id, { spiller: m.s, set: Date.now() }); if (R) { if (m.r === runde) tryk(h, m.id); } else friTryk(h); }
@@ -57,14 +58,19 @@ function start_net() {
     $(u).textContent = url.replace(/^https?:\/\//, '').replace(/#.*/, ''); $(k).textContent = S.kode;
   }
 }
+let ventende = 0;
+const opdater = () => { clearTimeout(ventende); ventende = setTimeout(udsend, 40); };
 function udsend() {
-  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, laeser: !!R && !R.startet && !R.givet && !R.afsloeret, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
+  sendTilVaert();
+  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, vaert: vaert.id, laeser: !!R && !R.startet && !R.givet && !R.afsloeret, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
 }
 setInterval(udsend, 1500);
 setInterval(() => { let aendret = false; for (const [id, m] of mobiler) if (Date.now() - m.set > 14000) { mobiler.delete(id); aendret = true; } if (aendret) visMobiler(); }, 3000);
 function visMobiler() {
   const med = n => [...mobiler.values()].some(m => m.spiller === n);
   $('mobiler').replaceChildren(...S.spillere.map((n, i) => malet(el('span', { className: med(n) ? 'klar' : '', textContent: med(n) ? `${n} ✓` : n, ariaLabel: `${n}: ${med(n) ? 'klar' : 'mangler'}` }), i + 1)));
+  $('mobiler').prepend(el('span', { className: vaert.id ? 'klar' : '', textContent: vaert.id ? 'Vært ✓' : 'Vært' })); $('mobiler').firstChild.style.setProperty('--ha', '#8c5c00');
+  opdater();
   $('t-mobil').textContent = `Mobiler (${S.spillere.filter(med).length} af ${S.spillere.length})`;
 }
 // Uden for et spørgsmål må knappen trykkes frit, så holdets lyd kommer hver gang.
@@ -74,6 +80,54 @@ function friTryk(h) {
   if (!maaTrykkeFrit() || Date.now() - (sidstFri[h] || 0) < 1200) return; sidstFri[h] = Date.now();
   lyd.sfx(navnId(h) ? 'h_' + navnId(h) : 'pop');
   const b = document.querySelector(`.holdknap[data-hold="${h}"], .daab[data-hold="${h}"]`); if (b) { b.classList.remove('ryk'); void b.offsetWidth; b.classList.add('ryk'); }
+}
+
+/* ---------- værtens mobil ---------- */
+// Værtens mobil er en fjernbetjening: tabletten ejer spillet, sender hvad værten skal se (også svaret), og udfører hans tryk.
+const VAERT = '__vaert';
+const vaert = { id: '', set: 0 };
+const FASTE = ['til-mix', 'start-spil', 'mix-start', 'mix-igen', 'mix-spil', 't-battle', 't-slut', 'q-igen', 'q-tilbage', 'nyt-spil', 'slut-tilbage'];
+function vaertBesked(m) {
+  const nu = Date.now();
+  if (vaert.id && vaert.id !== m.id && nu - vaert.set < 14000) return;      // kun én vært ad gangen
+  const ny = vaert.id !== m.id; vaert.id = m.id; vaert.set = nu;
+  if (ny) { document.body.classList.add('fjern'); lyd.sfx('pop'); visMobiler(); udsend(); }
+  if (m.k === 'v') { vaertKommando(m.c, m.a, m.r); opdater(); }
+}
+setInterval(() => { if (vaert.id && Date.now() - vaert.set > 14000) { vaert.id = ''; document.body.classList.remove('fjern'); visMobiler(); udsend(); } }, 2000);
+function vaertKommando(c, a, r) {
+  const sk = document.body.dataset.skaerm;
+  if (c === 'id' && FASTE.includes(a)) { const b = $(a); if (!b.hidden && !b.disabled && b.closest('.skaerm')?.id === sk) b.click(); }
+  else if (c === 'felt' && sk === 'tavle') document.querySelector(`.felt[data-id="${CSS.escape(String(a))}"]:not(:disabled)`)?.click();
+  else if (c === 'knap' && R && r === runde) { const b = $('q-knapper').querySelectorAll('button')[a?.i]; if (b && b.textContent === a.t) b.click(); }
+  else if (c === 'giv' && R && r === runde && holdene().includes(a)) giv(a);
+  else if (c === 'valg' && R && r === runde) $('q-ekstra').querySelectorAll('.valg button')[a]?.click();
+  else if (c === 'ret' && !R && holdene().includes(a?.h) && [-100, -50, 50, 100].includes(a.d)) { S.log.push([a.h, a.d]); saetPoint(a.h, a.d); lyd.sfx('pop'); }
+  else if (c === 'fortryd' && !R && S.log.length) { const l = S.log.pop(); saetPoint(l[0], -l[1]); lyd.sfx('pop'); }
+  else if (c === 'musik') document.querySelector('.musik-knap').click();
+}
+function svarTilVaert(r) {
+  const s = r.s;
+  if (r.type === 'million') return `${'ABCD'[s.rigtig]}: ${s.valg[s.rigtig]}`;
+  if (r.sang) return s.sangpulje === 'titel' ? `${r.sang.titel} (${r.sang.kunstner})` : `${r.sang.kunstner} (${r.sang.titel}${r.sang.aar ? `, ${r.sang.aar}` : ''})`;
+  return s.svar || '';
+}
+function sendTilVaert() {
+  if (!vaert.id || !net) return;
+  const sk = document.body.dataset.skaerm, r = R;
+  const kn = boks => [...$(boks).querySelectorAll('button')].filter(b => !b.hidden).map(b => ({ id: b.id, t: b.textContent, d: b.disabled }));
+  const m = { k: 'vt', til: vaert.id, sk, r: runde, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0 })), musik: lyd.musikErTil(), log: S.log.length };
+  if (sk === 'lobby') { m.kn = kn('lobby-knapper'); m.klar = S.spillere.filter(n => [...mobiler.values()].some(x => x.spiller === n)); }
+  else if (sk === 'mix') { m.kn = mixer ? [] : kn('mix-knapper'); m.drejer = mixer; }
+  else if (sk === 'tavle') { m.brugt = S.brugt; m.battles = S.battles.length; m.battlePaaVej = laaser; }
+  else if (sk === 'slut') m.kn = kn('slut-knapper');
+  else if (sk === 'spoerg' && r) {
+    m.q = { kat: r.type === 'battle' ? 'Battle' : r.s.kat.navn, type: r.type, point: r.point, tekst: r.s.tekst, note: [r.ude || r.s.ikke ? `${r.s.ikke || r.s.om} må ikke svare` : '', r.s.note || ''].filter(Boolean).join('. '), svar: svarTilVaert(r),
+      aaben: r.aaben, startet: r.startet, buzz: r.buzz, givet: r.givet, afsl: r.afsloeret, ude: [...r.laast],
+      kn: [...$('q-knapper').querySelectorAll('button')].map((b, i) => ({ i, t: b.textContent, h: b.classList.contains('hoved') })) };
+    if (r.type === 'million') Object.assign(m.q, { valg: r.s.valg, rigtig: r.s.rigtig, valgt: [...$('q-ekstra').querySelectorAll('.valg button')].findIndex(b => b.classList.contains('laast')), tid: Math.ceil(90 - (r.gaaet || 0)), gaar: !!ur });
+  }
+  net.send(m);
 }
 
 /* ---------- start og lobby ---------- */
@@ -121,7 +175,7 @@ function visDaab(ny) {
   }));
   const faerdig = naeste > S.spillere.length;
   $('mix-start').hidden = faerdig; $('mix-start').textContent = faerdig ? '' : `Drej for ${S.spillere[naeste - 1]}`;
-  $('mix-igen').hidden = $('mix-spil').hidden = !faerdig;
+  $('mix-igen').hidden = $('mix-spil').hidden = !faerdig; opdater();
 }
 async function drej() {
   if (mixer) return; mixer = true; const h = naeste, spiller = S.spillere[h - 1]; udsend();
@@ -177,7 +231,7 @@ $('t-battle').onclick = () => battle();
 $('t-mobil').onclick = () => $('mobil').showModal(); $('mobil-luk').onclick = () => $('mobil').close();
 $('t-fuld').onclick = () => { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen)?.call(d.documentElement); };
 $('t-slut').onclick = () => slut();
-document.querySelectorAll('.musik-knap').forEach(b => { b.onclick = () => { const til = lyd.musikKnap(); document.querySelectorAll('.musik-knap').forEach(x => { x.textContent = til ? 'Musik til' : 'Musik fra'; }); }; });
+document.querySelectorAll('.musik-knap').forEach(b => { b.onclick = () => { const til = lyd.musikKnap(); document.querySelectorAll('.musik-knap').forEach(x => { x.textContent = til ? 'Musik til' : 'Musik fra'; }); opdater(); }; });
 
 /* ---------- spørgsmål ---------- */
 const gaelder = r => R === r;         // er vi stadig i samme runde efter en await?
@@ -223,7 +277,7 @@ function bygEkstra(r) {
   if (type === 'million') {
     boks.append(el('div', { id: 'ur', textContent: '90' }), el('div', { id: 'urbar' }, el('i')));
     const v = el('div', { className: 'valg' });
-    s.valg.forEach((t, i) => { const b = el('button', {}, el('i', { textContent: 'ABCD'[i] }), t); b.onclick = () => { if (r.afsloeret) return; v.querySelectorAll('button').forEach(x => x.classList.remove('laast')); b.classList.add('laast'); lyd.sfx('pop'); }; v.append(b); });
+    s.valg.forEach((t, i) => { const b = el('button', {}, el('i', { textContent: 'ABCD'[i] }), t); b.onclick = () => { if (r.afsloeret) return; v.querySelectorAll('button').forEach(x => x.classList.remove('laast')); b.classList.add('laast'); lyd.sfx('pop'); opdater(); }; v.append(b); });
     boks.append(v);
   }
   r.sang = s.sang || (s.sangpulje ? en(SANGPULJE[s.sangpulje]) : null);
@@ -244,7 +298,7 @@ function knapper() {
     }
     if (r.afsloeret || r.givet || r.type === 'battle') ud.push(kn('Til tavlen', () => luk(true), r.afsloeret || r.givet ? 'hoved' : ''));
   }
-  k.replaceChildren(...ud);
+  k.replaceChildren(...ud); opdater();
 }
 function holdKnapper() {
   const r = R;
@@ -389,4 +443,4 @@ async function slut() {
 $('slut-tilbage').onclick = () => { lyd.stille(); tilTavle(); };
 $('nyt-spil').onclick = () => { lyd.stille(); S = nytSpil({ kode: S.kode, spillere: S.spillere }); gem(); tilLobby(); lyd.musik('lobby'); };
 
-window.__spil = { get S() { return S; }, get R() { return R; }, tryk, lyd };   // til fejlsøgning
+window.__spil = { vaert,  get S() { return S; }, get R() { return R; }, tryk, lyd };   // til fejlsøgning

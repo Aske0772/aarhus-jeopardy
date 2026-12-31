@@ -1,5 +1,5 @@
 // Al lyd kører gennem WebAudio, så musikken kan dæmpes under stemmen (iPad ignorerer <audio>.volume).
-import { VO, SFX, MUSIK } from './data.js?v=5';
+import { VO, SFX, MUSIK } from './data.js?v=6';
 
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx, master, busMusik, busVo, busSfx, busSang;
@@ -75,6 +75,7 @@ export async function musik(id, { fra = 0, loop = true } = {}) {
   nuMusik = { id, s, g };
 }
 function stopKilde(m) { if (!m) return; glid(m.g.gain, 0, .3); try { m.s.stop(ctx.currentTime + .35); } catch { /* */ } }
+export const musikErTil = () => musikTil;
 export function musikKnap() { musikTil = !musikTil; daemp(); return musikTil; }
 function daemp() { if (ctx) glid(busMusik.gain, !musikTil ? 0 : voNu ? .28 : vaertLaeser ? .32 : 1, voNu ? .15 : .5); }
 export function laeser(ja) { if (vaertLaeser === ja) return; vaertLaeser = ja; daemp(); }   // lav musik, mens værten læser op

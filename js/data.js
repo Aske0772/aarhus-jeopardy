@@ -23,7 +23,7 @@ export const FARVER = [['#1b57f0', '#0b2f9c', '#8fb0ff'], ['#e3242b', '#8f0f17',
 
 export const KATEGORIER = [
   {
-    id: 'sf', navn: 'Sandt eller falsk', type: 'sandt', farve: '#f4b41a',
+    id: 'sf', navn: 'Sandt eller falsk', kort: 'Sandt falsk', type: 'sandt', farve: '#f4b41a',
     spm: [
       { id: 'sf1', point: 250, om: 'Spinaten', tekst: 'Spinaten har været i arresten i 1 dag, fordi han sov under juletræet i Bruuns Galleri.' },
       { id: 'sf2', point: 250, om: 'Jyt Dyt', tekst: 'Jyt Dyt har kysset med Kesi.' },
@@ -34,7 +34,7 @@ export const KATEGORIER = [
     ],
   },
   {
-    id: 'aa', navn: 'Er du århusianer?', type: 'fakta', farve: '#f6f1e3',
+    id: 'aa', navn: 'Er du århusianer?', kort: 'Århus', type: 'fakta', farve: '#f6f1e3',
     spm: [
       { id: 'aa1', point: 100, tekst: 'Hvad står AGF for?', svar: 'Aarhus Gymnastikforening' },
       { id: 'aa2', point: 200, tekst: 'Hvad hedder forlystelsesparken i Aarhus?', svar: 'Tivoli Friheden' },
@@ -44,7 +44,7 @@ export const KATEGORIER = [
     ],
   },
   {
-    id: 'hit', navn: 'Danske hits 2005–2010', type: 'sang', farve: '#ff86ab',
+    id: 'hit', navn: 'Danske hits 2005–2010', kort: 'Hits', type: 'sang', farve: '#ff86ab',
     spm: [
       { id: 'hit1', point: 100, tekst: 'Hvem synger denne sang?', svar: 'Medina', sang: { titel: 'Kun for mig', kunstner: 'Medina', aar: 2008 } },
       { id: 'hit2', point: 200, tekst: 'Hvem synger denne sang?', svar: 'Nik & Jay', sang: { titel: 'Boing!', kunstner: 'Nik & Jay', aar: 2006 } },
@@ -54,7 +54,7 @@ export const KATEGORIER = [
     ],
   },
   {
-    id: 'bb', navn: 'Fun facts om børn', type: 'million', farve: '#ffb48a',
+    id: 'bb', navn: 'Fun facts om børn', kort: 'Børn', type: 'million', farve: '#ffb48a',
     spm: [
       { id: 'bb1', point: 100, tekst: 'Hvor mange mælketænder får et barn normalt?', valg: ['16', '20', '24', '28'], rigtig: 1 },
       { id: 'bb2', point: 200, tekst: 'Hvor mange knogler har en nyfødt baby cirka?', valg: ['150', '206', '230', '300'], rigtig: 3 },
@@ -64,7 +64,7 @@ export const KATEGORIER = [
     ],
   },
   {
-    id: 'ti', navn: 'Mest tilbøjelig til', type: 'navn', farve: '#c3b0ff',
+    id: 'ti', navn: 'Mest tilbøjelig til', kort: 'Mest tilb.', type: 'navn', farve: '#c3b0ff',
     spm: [
       { id: 'ti1', point: 100, tekst: 'Hvem er mest tilbøjelig til at falde i søvn før midnat?' },
       { id: 'ti2', point: 200, tekst: 'Hvem er mest tilbøjelig til at bruge hele lønnen på noget fuldstændig ligegyldigt?' },
