@@ -1,9 +1,9 @@
-import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=4';
-import * as lyd from './lyd.js?v=4';
-import { forbind, nyKode } from './net.js?v=4';
-import { findSang, forberedSange } from './sange.js?v=4';
-import { lavHjul } from './hjul.js?v=4';
-import { konfetti } from './konfetti.js?v=4';
+import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=5';
+import * as lyd from './lyd.js?v=5';
+import { forbind, nyKode } from './net.js?v=5';
+import { findSang, forberedSange } from './sange.js?v=5';
+import { lavHjul } from './hjul.js?v=5';
+import { konfetti } from './konfetti.js?v=5';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
@@ -58,7 +58,7 @@ function start_net() {
   }
 }
 function udsend() {
-  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
+  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, laeser: !!R && !R.startet && !R.givet && !R.afsloeret, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
 }
 setInterval(udsend, 1500);
 setInterval(() => { let aendret = false; for (const [id, m] of mobiler) if (Date.now() - m.set > 14000) { mobiler.delete(id); aendret = true; } if (aendret) visMobiler(); }, 3000);
@@ -161,7 +161,7 @@ function bygHold() {
 }
 function visHold() { for (const h of holdene()) if ($('tal' + h)) $('tal' + h).textContent = S.point[h] || 0; }
 function tilTavle() {
-  R = null; runde++; document.body.classList.remove('kan-give', 'er-battle', 'moerk'); lyd.sangStop(); stopUr();
+  R = null; runde++; document.body.classList.remove('kan-give', 'er-battle', 'moerk'); lyd.sangStop(); stopUr(); lyd.laeser(false);
   document.querySelectorAll('.felt').forEach(b => { const br = S.brugt.includes(b.dataset.id); b.classList.toggle('brugt', br); b.classList.remove('valgt'); b.disabled = br; });
   $('t-battle').disabled = !S.battles.length; $('t-battle').textContent = S.battles.length ? `Battle nu (${S.battles.length})` : 'Ingen battles tilbage';
   bygHold(); skaerm('tavle'); lyd.musik('lobby'); gem(); udsend();
@@ -184,7 +184,7 @@ const gaelder = r => R === r;         // er vi stadig i samme runde efter en awa
 
 async function spoergsmaal(s, type, point) {
   runde++;
-  const r = R = { s, type, point, aaben: false, buzz: 0, buzzId: '', laast: new Set(), ude: S.spillere.indexOf(s.ikke || s.om) + 1, afsloeret: false, givet: 0 };
+  const r = R = { s, type, point, aaben: false, buzz: 0, buzzId: '', laast: new Set(), ude: S.spillere.indexOf(s.ikke || s.om) + 1, startet: false, afsloeret: false, givet: 0 };
   if (r.ude) r.laast.add(r.ude);         // den, det handler om, kan ikke trykke
   document.body.classList.toggle('moerk', type === 'million'); document.body.classList.toggle('er-battle', type === 'battle');
   const e = $('etiket'); e.className = ''; e.style.setProperty('--f', s.kat?.farve || '#f4b41a'); e.classList.toggle('lang', s.tekst.length > 75);
@@ -197,17 +197,22 @@ async function spoergsmaal(s, type, point) {
   if (type !== 'battle' && S.brugt.length === ALLE.length - 1) { lyd.musik(null); await lyd.sig('sidste'); if (!gaelder(r)) return; }
   await stil(r);
 }
+// Værten læser selv op. Almindelige spørgsmål er åbne med det samme. Ved battles, sange og 90 sekunder trykker værten i gang.
+const skalStartes = r => ['million', 'sang', 'battle'].includes(r.type);
 async function stil(r) {
   const { s, type } = r;
+  lyd.laeser(true);
   if (['sandt', 'fakta', 'navn'].includes(type)) lyd.musik('taenk'); else if (type === 'battle' && !s.sangpulje) lyd.musik('battle'); else lyd.musik(null);
   if (type === 'navn' && !S.set.tilb) { S.set.tilb = 1; await lyd.sig('tilb_intro'); if (!gaelder(r)) return; }
   if (type === 'million' && !S.set.baby) { S.set.baby = 1; lyd.sfx('gong', { vol: .5 }); await lyd.sig('baby_intro'); if (!gaelder(r)) return; }
-  if (['sandt', 'fakta', 'navn'].includes(type)) aabnBuzz(r);
-  const faerdig = lyd.sig(s.id); await faerdig;
-  if (!gaelder(r) || r.buzz || r.afsloeret || r.givet) return;
-  if (r.sang) startSang(r);
-  if (type === 'million') startUr(r);
-  if (!r.aaben) { aabnBuzz(r); if (type === 'battle') lyd.sfx('airhorn', { vol: .5 }); }
+  if (skalStartes(r) || r.givet || r.afsloeret) return;
+  r.startet = true; aabnBuzz(r);
+  setTimeout(() => { if (gaelder(r)) lyd.laeser(false); }, 1500 + s.tekst.length * 70);
+}
+function start(r) {
+  if (!gaelder(r) || r.startet) return; r.startet = true; lyd.stille(); lyd.laeser(false);
+  if (r.type === 'million') startUr(r); else if (r.sang) startSang(r); else lyd.sfx('airhorn', { vol: .6 });
+  aabnBuzz(r); knapper();
 }
 function aabnBuzz(r) { r.aaben = true; udsend(); }
 
@@ -229,6 +234,7 @@ function knapper() {
   const kn = (tekst, fn, klasse = '') => { const b = el('button', { className: 'knap ' + klasse, textContent: tekst }); b.onclick = fn; return b; };
   const ud = [];
   if (r.buzz && !r.givet) ud.push(kn(`Rigtigt, giv ${r.point}`, () => giv(r.buzz), 'hoved'), kn('Forkert', forkert));
+  else if (skalStartes(r) && !r.startet && !r.givet && !r.afsloeret) ud.push(kn(r.type === 'million' ? 'Start tiden' : r.sang ? 'Afspil sangen' : 'Åbn for knapperne', () => start(r), 'hoved start'));
   else {
     if (r.sang && !r.afsloeret) ud.push(kn(lyd.sangSpiller() ? 'Pause' : 'Afspil sangen', () => { if (lyd.sangSpiller()) { lyd.sangPause(); plade(); } else startSang(r); }));
     if (!r.afsloeret) {

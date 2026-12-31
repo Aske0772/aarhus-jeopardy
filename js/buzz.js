@@ -1,5 +1,5 @@
-import { forbind, tilfaeldigId } from './net.js?v=4';
-import { FARVER } from './data.js?v=4';
+import { forbind, tilfaeldigId } from './net.js?v=5';
+import { FARVER } from './data.js?v=5';
 const $ = id => document.getElementById(id);
 const husk = { get: k => { try { return localStorage.getItem('aaj-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('aaj-' + k, v); } catch { /* privat fane */ } } };
 let mig = null; try { mig = sessionStorage.getItem('aaj-id'); } catch { /* */ }
@@ -45,6 +45,7 @@ function vis() {
   else if (st.ude === nr + 1) { t.textContent = 'Ikke dig'; s.textContent = 'Den her handler om dig'; }
   else if (laast) { t.textContent = 'Forkert'; s.textContent = 'De andre må svare'; }
   else if (kan) s.textContent = 'Første tryk får ordet';
+  else if (st.laeser) { t.textContent = 'Klar …'; s.textContent = 'Værten læser op. Gør dig klar!'; }
   else if (!st.igang) s.textContent = h?.doebt ? 'Du er døbt. Spillet starter snart.' : 'Du er med. Vent på hjulet.';
   else s.textContent = 'Vent på næste spørgsmål';
 }

@@ -1,11 +1,11 @@
 // Al lyd kører gennem WebAudio, så musikken kan dæmpes under stemmen (iPad ignorerer <audio>.volume).
-import { VO, SFX, MUSIK } from './data.js?v=4';
+import { VO, SFX, MUSIK } from './data.js?v=5';
 
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx, master, busMusik, busVo, busSfx, busSang;
 const raa = new Map();      // id -> ArrayBuffer
 const klar = new Map();     // id -> AudioBuffer (korte lyde, der skal svare med det samme)
-let nuMusik = null, musikTil = true, voNu = null;
+let nuMusik = null, musikTil = true, voNu = null, vaertLaeser = false;
 const MUSIK_NIVEAU = { lobby: .5, taenk: .42, battle: .55, baby90: .75, hjul: .6, vinder: .8 };
 
 export async function hentAlt(fremdrift) {
@@ -76,7 +76,8 @@ export async function musik(id, { fra = 0, loop = true } = {}) {
 }
 function stopKilde(m) { if (!m) return; glid(m.g.gain, 0, .3); try { m.s.stop(ctx.currentTime + .35); } catch { /* */ } }
 export function musikKnap() { musikTil = !musikTil; daemp(); return musikTil; }
-function daemp() { if (ctx) glid(busMusik.gain, !musikTil ? 0 : voNu ? .28 : 1, voNu ? .15 : .5); }
+function daemp() { if (ctx) glid(busMusik.gain, !musikTil ? 0 : voNu ? .28 : vaertLaeser ? .32 : 1, voNu ? .15 : .5); }
+export function laeser(ja) { if (vaertLaeser === ja) return; vaertLaeser = ja; daemp(); }   // lav musik, mens værten læser op
 
 /* ---------- stemme ---------- */
 // sig() løser, når linjen er færdig, eller når den bliver afbrudt.
