@@ -1,8 +1,8 @@
 // Alt indhold i spillet ligger her: navne, spørgsmål, battles og sange.
 // Ændrer du en tekst, siger stemmen stadig den gamle, til lydfilen i audio/vo/ (samme id) er skiftet.
 
-export const SPILLERE = ['Iller', 'Jyt Dyt', 'Ipsen'];
-export const NAVNE_LYD = { 'Iller': 'n_iller', 'Jyt Dyt': 'n_jytdyt', 'Ipsen': 'n_ipsen', 'Spinaten': 'n_spinaten' };
+export const SPILLERE = ['Iller', 'Jyt Dyt', 'Spinaten'];
+export const NAVNE_LYD = { 'Iller': 'n_iller', 'Jyt Dyt': 'n_jytdyt', 'Spinaten': 'n_spinaten' };
 
 // Holdnavnene på hjulet. Hvert navn har sin egen knaplyd (audio/sfx/h_<id>.mp3)
 // og fire stemmelinjer: d_ (dåb), k_ (kald), p_ (point) og v_ (vinder).
@@ -29,6 +29,8 @@ export const KATEGORIER = [
       { id: 'sf2', point: 250, om: 'Jyt Dyt', tekst: 'Jyt Dyt har kysset med Kesi.' },
       { id: 'sf3', point: 250, om: 'Iller', tekst: 'Illers craving er franske hotdogs.' },
       { id: 'sf5', point: 250, om: 'Aske', tekst: 'Aske har tjent 2600 kr. på at sælge Pokémon-kort.' },
+      { id: 'sf7', point: 250, om: 'Spinaten', tekst: 'Spinaten var engang til en fest, hvor han pissede i en gummistøvle og satte gummistøvlen ind i skabet igen, hvor han fandt den.' },
+      { id: 'sf8', point: 250, om: 'Iller', tekst: 'Iller er blevet smidt ud af en natklub.' },
     ],
   },
   {
@@ -79,8 +81,10 @@ export const BATTLES = [
   { id: 'b_bodega', tekst: 'Den første til at nævne en bodega i Århus.' },
   { id: 'b_bil', tekst: 'Hvilken bil kører værten Aske rundt i?' },
   { id: 'b_astrid', tekst: 'Hvilket supermarked er Astrids yndlings?', ikke: 'Astrid' },
-  { id: 'b_ipsen', tekst: 'Ipsen blev engang jagtet af 12 tyrkere, men hvorfor?', ikke: 'Ipsen', note: 'Tættest på vinder. Værten afgør svaret.' },
+  { id: 'b_spinaten', tekst: 'Spinaten blev engang jagtet af 12 tyrkere, men hvorfor?', ikke: 'Spinaten', note: 'Tættest på vinder. Værten afgør svaret.' },
   { id: 'b_jytdyt', tekst: 'Hvilke dressinger er Jyt Dyts favorit i en fransk hotdog?', ikke: 'Jyt Dyt' },
+  { id: 'b_spil', tekst: 'Hvilket spil har værten Aske spillet mest igennem sit liv?' },
+  { id: 'b_aeldste', tekst: 'Hvor gammel er den ældste, værten Aske har været sammen med?', note: 'Tættest på vinder.' },
 ];
 export const BATTLE_POINT = 250;
 

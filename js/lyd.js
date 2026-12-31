@@ -1,5 +1,5 @@
 // Al lyd kører gennem WebAudio, så musikken kan dæmpes under stemmen (iPad ignorerer <audio>.volume).
-import { VO, SFX, MUSIK } from './data.js?v=3';
+import { VO, SFX, MUSIK } from './data.js?v=4';
 
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx, master, busMusik, busVo, busSfx, busSang;
