@@ -15,8 +15,6 @@ export const LYDE = [
   { id: 'opera', navn: 'Operatone' },
   { id: 'fuck', navn: 'Fuck …' },
   { id: 'boevs', navn: 'Bøvs' },
-  { id: 'seng', navn: 'Knirkende seng' },
-  { id: 'elg', navn: 'Elg i brunst' },
 ];
 // Én farve pr. spiller, i rækkefølge: [klar, mørk, lys]
 export const FARVER = [['#1b57f0', '#0b2f9c', '#8fb0ff'], ['#e3242b', '#8f0f17', '#ff9a9d'], ['#7a2be0', '#3f0f8a', '#cdaaff'], ['#d65f00', '#7c3500', '#ffc08a'], ['#c4156c', '#6e063a', '#ff9acb'], ['#08848a', '#034a4e', '#8be0e4']];

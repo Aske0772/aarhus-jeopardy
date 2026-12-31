@@ -1,9 +1,9 @@
-import { SPILLERE, SPILLER_ID, LYDE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=7';
-import * as lyd from './lyd.js?v=7';
-import { forbind, nyKode } from './net.js?v=7';
-import { findSang, forberedSange } from './sange.js?v=7';
-import { lavHjul } from './hjul.js?v=7';
-import { konfetti } from './konfetti.js?v=7';
+import { SPILLERE, SPILLER_ID, LYDE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=8';
+import * as lyd from './lyd.js?v=8';
+import { forbind, nyKode } from './net.js?v=8';
+import { findSang, forberedSange } from './sange.js?v=8';
+import { lavHjul } from './hjul.js?v=8';
+import { konfetti } from './konfetti.js?v=8';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
@@ -12,7 +12,7 @@ const bland = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { 
 const en = a => a[Math.floor(Math.random() * a.length)];
 const MAKS = FARVER.length;
 const ALLE = KATEGORIER.flatMap(k => k.spm.map(s => ({ ...s, kat: k })));
-const GEM = 'aarhus-jeopardy-4';
+const GEM = 'aarhus-jeopardy-5';
 
 /* ---------- tilstand ---------- */
 let S = nytSpil();

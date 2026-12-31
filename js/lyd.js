@@ -1,5 +1,5 @@
 // Al lyd kører gennem WebAudio, så musikken kan dæmpes under stemmen (iPad ignorerer <audio>.volume).
-import { VO, SFX, MUSIK } from './data.js?v=7';
+import { VO, SFX, MUSIK } from './data.js?v=8';
 
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx, master, busMusik, busVo, busSfx, busSang;
@@ -14,7 +14,7 @@ export async function hentAlt(fremdrift) {
   const hent = async id => {
     for (let f = 0; f < 3; f++) {
       try {
-        const r = await fetch(`audio/${id}.mp3?v=7`);
+        const r = await fetch(`audio/${id}.mp3?v=8`);
         if (!r.ok) throw new Error(r.status);
         raa.set(id, await r.arrayBuffer());
         break;
