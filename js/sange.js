@@ -1,5 +1,5 @@
 // Finder den officielle 30-sekunders preview af en sang hos iTunes eller Deezer, når spillet åbner.
-import { KATEGORIER, SANGPULJE } from './data.js';
+import { KATEGORIER, SANGPULJE } from './data.js?v=2';
 
 const cache = new Map();
 const noegle = s => s.kunstner + '|' + s.titel;

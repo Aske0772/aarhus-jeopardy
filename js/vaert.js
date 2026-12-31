@@ -1,30 +1,39 @@
-import { SPILLERE, NAVNE_LYD, MAKKERE, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js';
-import * as lyd from './lyd.js';
-import { forbind, nyKode } from './net.js';
-import { findSang, forberedSange } from './sange.js';
-import { lavHjul } from './hjul.js';
-import { konfetti } from './konfetti.js';
+import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=2';
+import * as lyd from './lyd.js?v=2';
+import { forbind, nyKode } from './net.js?v=2';
+import { findSang, forberedSange } from './sange.js?v=2';
+import { lavHjul } from './hjul.js?v=2';
+import { konfetti } from './konfetti.js?v=2';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
 const vent = ms => new Promise(r => setTimeout(r, ms));
 const bland = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const en = a => a[Math.floor(Math.random() * a.length)];
-const FARVE = { 1: ['#1b57f0', '#8fb0ff', '#f6f1e3'], 2: ['#e3242b', '#ff9a9d', '#f6f1e3'] };
+const MAKS = FARVER.length;
 const ALLE = KATEGORIER.flatMap(k => k.spm.map(s => ({ ...s, kat: k })));
-const GEM = 'aarhus-jeopardy';
+const GEM = 'aarhus-jeopardy-2';
 
 /* ---------- tilstand ---------- */
 let S = nytSpil();
 let R = null;                         // den aktuelle runde (spørgsmål eller battle)
 let runde = 0, net = null, mixer = false;
-const mobiler = new Map();            // id -> {hold, set}
+const mobiler = new Map();            // id -> {spiller, set}
+
+// Hver spiller er sit eget hold. Et hold kendes på sit nummer: 1 er den første i S.spillere.
+const holdene = () => S.spillere.map((_, i) => i + 1);
+const navnId = h => S.navne[h];
+const holdnavn = h => HOLDNAVNE.find(x => x.id === S.navne[h])?.navn || S.spillere[h - 1];
+const farve = h => FARVER[(h - 1) % MAKS];
+const kast = h => [farve(h)[0], farve(h)[2], '#f6f1e3'];
+const plads = h => (h - .5) / S.spillere.length;
+const malet = (e, h) => { const [a, b, c] = farve(h); e.style.setProperty('--ha', a); e.style.setProperty('--hb', b); e.style.setProperty('--hl', c); return e; };
 
 function nytSpil(behold = {}) {
-  // 9 battles spredes tilfældigt mellem spørgsmålene, aldrig to lige efter hinanden og ikke efter det første.
+  // Battles spredes tilfældigt mellem spørgsmålene, aldrig to lige efter hinanden og ikke efter det første.
   const n = ALLE.length - 2, k = Math.min(BATTLES.length, Math.floor((n + 1) / 2));
   const vaelg = bland(Array.from({ length: n - k + 1 }, (_, i) => i)).slice(0, k).sort((a, b) => a - b);
-  return { kode: nyKode(), spillere: [...SPILLERE], hold: { 1: [], 2: [] }, point: { 1: 0, 2: 0 }, brugt: [], spillet: 0,
+  return { kode: nyKode(), spillere: [...SPILLERE], navne: {}, point: {}, brugt: [], spillet: 0,
     battles: bland(BATTLES.map(b => b.id)), battleEfter: vaelg.map((v, i) => v + i + 2), set: {}, log: [], igang: false, ...behold };
 }
 const gem = () => { try { localStorage.setItem(GEM, JSON.stringify(S)); } catch { /* privat fane */ } };
@@ -36,8 +45,9 @@ const skaerm = navn => { document.body.dataset.skaerm = navn; };
 function start_net() {
   net?.luk();
   net = forbind(S.kode, 'vaert', m => {
-    if (m.k === 'hej') { const ny = !mobiler.has(m.id) || mobiler.get(m.id).hold !== m.h; mobiler.set(m.id, { hold: m.h, set: Date.now() }); if (ny) { if (m.h && document.body.dataset.skaerm === 'lobby') lyd.sfx('pop'); visMobiler(); udsend(); } }
-    if (m.k === 'tryk') { mobiler.set(m.id, { hold: m.h, set: Date.now() }); if (m.r === runde) tryk(m.h, m.id); }
+    const h = S.spillere.indexOf(m.s) + 1;
+    if (m.k === 'hej') { const ny = mobiler.get(m.id)?.spiller !== m.s; mobiler.set(m.id, { spiller: m.s, set: Date.now() }); if (ny) { if (h && document.body.dataset.skaerm === 'lobby') lyd.sfx('pop'); visMobiler(); udsend(); } }
+    if (m.k === 'tryk' && h) { mobiler.set(m.id, { spiller: m.s, set: Date.now() }); if (R) { if (m.r === runde) tryk(h, m.id); } else friTryk(h); }
   }, n => { $('net-status').textContent = n ? 'Klar til mobiler' : 'Ingen forbindelse. Tjek nettet på tabletten.'; udsend(); });
   const url = new URL('buzz/', location.href.split(/[?#]/)[0]).href + '#' + S.kode;
   for (const [q, u, k] of [['qr', 'buzz-url', 'kode'], ['qr2', 'buzz-url2', 'kode2']]) {
@@ -48,13 +58,22 @@ function start_net() {
   }
 }
 function udsend() {
-  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], p: [S.point[1], S.point[2]], igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
+  net?.send({ k: 'st', r: runde, aaben: !!R?.aaben, vinder: R?.buzz || 0, vid: R?.buzzId || '', laast: R ? [...R.laast] : [], ude: R?.ude || 0, hold: S.spillere.map((n, i) => ({ s: n, n: holdnavn(i + 1), p: S.point[i + 1] || 0, doebt: !!S.navne[i + 1] })), fri: maaTrykkeFrit(), igang: S.igang, slut: document.body.dataset.skaerm === 'slut' });
 }
 setInterval(udsend, 1500);
 setInterval(() => { let aendret = false; for (const [id, m] of mobiler) if (Date.now() - m.set > 14000) { mobiler.delete(id); aendret = true; } if (aendret) visMobiler(); }, 3000);
 function visMobiler() {
-  const n = h => [...mobiler.values()].filter(m => m.hold === h).length;
-  $('mob1').textContent = n(1); $('mob2').textContent = n(2); $('t-mobil').textContent = `Mobiler (${n(1) + n(2)})`;
+  const med = n => [...mobiler.values()].some(m => m.spiller === n);
+  $('mobiler').replaceChildren(...S.spillere.map((n, i) => malet(el('span', { className: med(n) ? 'klar' : '', textContent: `${n}: ${med(n) ? 'klar' : 'mangler'}` }), i + 1)));
+  $('t-mobil').textContent = `Mobiler (${S.spillere.filter(med).length} af ${S.spillere.length})`;
+}
+// Uden for et spørgsmål må knappen trykkes frit, så holdets lyd kommer hver gang.
+const sidstFri = {};
+const maaTrykkeFrit = () => !R && !mixer && !laaser && ['lobby', 'mix', 'tavle'].includes(document.body.dataset.skaerm);
+function friTryk(h) {
+  if (!maaTrykkeFrit() || Date.now() - (sidstFri[h] || 0) < 1200) return; sidstFri[h] = Date.now();
+  lyd.sfx(navnId(h) ? 'h_' + navnId(h) : 'pop');
+  const b = document.querySelector(`.holdknap[data-hold="${h}"], .daab[data-hold="${h}"]`); if (b) { b.classList.remove('ryk'); void b.offsetWidth; b.classList.add('ryk'); }
 }
 
 /* ---------- start og lobby ---------- */
@@ -67,7 +86,7 @@ hentning.then(mangler => {
 async function aabn(gemt) {
   await lyd.taend(); await lyd.forbered(); vaagen();
   if (gemt) S = gemt;
-  start_net(); visHold(); visMobiler();
+  start_net(); bygHold(); visMobiler();
   forberedSange((n, alle, st) => { const mangler = Object.entries(st).filter(x => !x[1]).map(x => x[0].split('|')[1]); $('sang-status').textContent = n < alle ? `Finder sange: ${n} af ${alle}` : mangler.length ? `${alle - mangler.length} af ${alle} sange er klar. Mangler: ${mangler.join(', ')}` : `Alle ${alle} sange er klar`; });
   if (gemt) return tilTavle();
   tilLobby(); lyd.musik('lobby'); lyd.sfx('jubel', { vol: .6 }); lyd.sig('intro');
@@ -79,53 +98,46 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) vaag
 
 function tilLobby() { skaerm('lobby'); visSpillere(); }
 function visSpillere() {
-  $('spillere').replaceChildren(...S.spillere.map(n => { const b = el('button', { textContent: '×', ariaLabel: `Fjern ${n}` }); b.onclick = () => { S.spillere = S.spillere.filter(x => x !== n); visSpillere(); }; return el('li', {}, n, b); }));
-  $('til-mix').disabled = S.spillere.length < 2;
+  $('spillere').replaceChildren(...S.spillere.map(n => { const b = el('button', { textContent: '×', ariaLabel: `Fjern ${n}` }); b.onclick = () => { S.spillere = S.spillere.filter(x => x !== n); S.navne = {}; visSpillere(); }; return el('li', {}, n, b); }));
+  $('til-mix').disabled = $('start-spil').disabled = S.spillere.length < 2; visMobiler(); udsend();
 }
-$('ny-spiller').onsubmit = e => { e.preventDefault(); const n = $('ny-navn').value.trim(); if (n && !S.spillere.includes(n) && S.spillere.length < 12) S.spillere.push(n); $('ny-navn').value = ''; $('ny-navn').blur(); visSpillere(); };
+$('ny-spiller').onsubmit = e => { e.preventDefault(); const n = $('ny-navn').value.trim(); if (n && !S.spillere.includes(n) && S.spillere.length < MAKS) { S.spillere.push(n); S.navne = {}; } $('ny-navn').value = ''; $('ny-navn').blur(); visSpillere(); };
 $('start-spil').onclick = () => startSpil();
-function startSpil() { lyd.stille(); S.igang = true; gem(); lyd.sfx('airhorn'); tilTavle(); }
+function startSpil() {
+  const ledige = bland(HOLDNAVNE.map(x => x.id).filter(id => !Object.values(S.navne).includes(id)));
+  for (const h of holdene()) { S.navne[h] ||= ledige.pop(); S.point[h] ||= 0; }
+  lyd.stille(); S.igang = true; gem(); lyd.sfx('airhorn'); tilTavle(); }
 
-/* ---------- mix hold ---------- */
+/* ---------- hjulet giver holdnavne ---------- */
 const hjul = lavHjul($('hjul'), $('viser'));
 document.fonts?.load('80px Shrikhand', 'Å').then(() => hjul.tegn());
-$('til-mix').onclick = () => { skaerm('mix'); nulMix(); lyd.stille(); lyd.musik('hjul'); };
-function nulMix() {
-  S.hold = { 1: [], 2: [] }; $('mix1').replaceChildren(); $('mix2').replaceChildren();
-  hjul.saet(bland(S.spillere)); $('mix-start').hidden = false; $('mix-igen').hidden = $('mix-spil').hidden = true;
+let naeste = 1;
+$('til-mix').onclick = () => { skaerm('mix'); nulMix(); lyd.musik('hjul'); lyd.sig('mix_start'); };
+function nulMix() { S.navne = {}; naeste = 1; hjul.saet(bland(HOLDNAVNE.map(x => x.navn))); visDaab(); udsend(); }
+function visDaab(ny) {
+  $('daabsliste').replaceChildren(...S.spillere.map((n, i) => {
+    const h = i + 1, li = malet(el('li', { className: 'daab' + (S.navne[h] ? ' doebt' : '') + (h === ny ? ' ny' : ''), }, el('small', { textContent: n }), el('b', { textContent: S.navne[h] ? holdnavn(h) : '?' })), h);
+    li.dataset.hold = h; return li;
+  }));
+  const faerdig = naeste > S.spillere.length;
+  $('mix-start').hidden = faerdig; $('mix-start').textContent = faerdig ? '' : `Drej for ${S.spillere[naeste - 1]}`;
+  $('mix-igen').hidden = $('mix-spil').hidden = !faerdig;
 }
-function plan() {
-  const hold = { 1: [], 2: [] }, a = en([1, 2]), b = 3 - a;
-  MAKKERE.forEach((g, i) => hold[i ? b : a].push(...g.filter(n => S.spillere.includes(n))));
-  for (const n of bland(S.spillere.filter(n => !MAKKERE.flat().includes(n)))) hold[hold[1].length <= hold[2].length ? 1 : 2].push(n);
-  hold[1] = bland(hold[1]); hold[2] = bland(hold[2]);
-  let h = hold[1].length === hold[2].length ? en([1, 2]) : hold[1].length > hold[2].length ? 1 : 2;
-  const ud = [];
-  while (hold[1].length || hold[2].length) { if (!hold[h].length) h = 3 - h; ud.push([hold[h].shift(), h]); h = 3 - h; }
-  return ud;
+async function drej() {
+  if (mixer) return; mixer = true; const h = naeste, spiller = S.spillere[h - 1]; udsend();
+  $('mix-start').hidden = true; if (NAVNE_LYD[spiller]) lyd.sig(NAVNE_LYD[spiller]); else lyd.stille();
+  const taget = Object.values(S.navne), valgt = en(HOLDNAVNE.filter(x => !taget.includes(x.id)));
+  await hjul.drej(valgt.navn, 5); lyd.sfx('lander', { vol: .7 }); await vent(350);
+  const tale = lyd.sig('d_' + valgt.id); await vent(1250);
+  const m = $('mix-navn'); m.textContent = valgt.navn; m.style.setProperty('--len', valgt.navn.length); malet(m, h); m.classList.remove('vis'); void m.offsetWidth; m.classList.add('vis');
+  konfetti(kast(h), 50, .5, .8); S.navne[h] = valgt.id; naeste++; await tale;
+  lyd.sfx('h_' + valgt.id); visDaab(h); $('mix-start').hidden = $('mix-igen').hidden = $('mix-spil').hidden = true; await vent(1500);
+  hjul.saet(bland(HOLDNAVNE.filter(x => !Object.values(S.navne).includes(x.id)).map(x => x.navn)));
+  mixer = false; visDaab(); gem(); udsend();
+  if (naeste > S.spillere.length) { lyd.sfx('jubel'); konfetti([...holdene().flatMap(kast), '#f4b41a'], 120); lyd.sig('mix_done'); }
 }
-async function mix() {
-  if (mixer) return; mixer = true;
-  $('mix-start').hidden = $('mix-igen').hidden = $('mix-spil').hidden = true;
-  await lyd.sig('mix_start');
-  const raekke = plan(); let tilbage = [...S.spillere];
-  for (const [i, [navn, h]] of raekke.entries()) {
-    await hjul.drej(navn, i === 0 ? 5 : tilbage.length === 1 ? 2.2 : 3.6);
-    lyd.sfx('lander', { vol: .8 });
-    const m = $('mix-navn'); m.textContent = navn; m.className = `c${h}`; m.style.setProperty('--mod', h === 1 ? '-120%' : '120%'); void m.offsetWidth; m.classList.add('vis');
-    if (NAVNE_LYD[navn]) await lyd.sig(NAVNE_LYD[navn]); else await vent(700);
-    await lyd.sig(h === 1 ? 'til_blaa' : 'til_roed');
-    konfetti(FARVE[h], 36, h === 1 ? .16 : .84, .6);
-    S.hold[h].push(navn); $('mix' + h).append(el('li', { textContent: navn }));
-    tilbage = tilbage.filter(x => x !== navn); await vent(450);
-    if (tilbage.length) hjul.saet(tilbage);
-  }
-  lyd.sfx('jubel'); konfetti([...FARVE[1], ...FARVE[2], '#f4b41a'], 120);
-  gem(); visHold(); $('mix-igen').hidden = $('mix-spil').hidden = false; mixer = false;
-  await lyd.sig('mix_done');
-}
-$('mix-start').onclick = mix;
-$('mix-igen').onclick = () => { nulMix(); mix(); };
+$('mix-start').onclick = drej;
+$('mix-igen').onclick = () => { lyd.stille(); nulMix(); };
 $('mix-spil').onclick = () => startSpil();
 
 /* ---------- tavle ---------- */
@@ -135,12 +147,24 @@ $('braet').replaceChildren(...KATEGORIER.map(k => {
   for (const s of k.spm) { const b = el('button', { className: 'felt', textContent: s.point, ariaLabel: `${k.navn}, ${s.point} point` }); b.dataset.id = s.id; b.onclick = () => aabnFelt(s.id, b); kol.append(b); }
   return kol;
 }));
-function visHold() { for (const h of [1, 2]) { $('tal' + h).textContent = S.point[h]; $('folk' + h).textContent = S.hold[h].join(', '); } }
+function bygHold() {
+  $('hold').style.setProperty('--n', S.spillere.length); $('hold').classList.toggle('taet', S.spillere.length > 3);
+  $('hold').replaceChildren(...holdene().map(h => {
+    const b = malet(el('button', { className: 'holdknap' }, el('span', { className: 'hn' }, el('b', { textContent: holdnavn(h) }), el('small', { textContent: S.spillere[h - 1] }), el('span', { className: 'giv', id: 'giv' + h })), el('span', { className: 'tal', id: 'tal' + h, textContent: S.point[h] || 0 })), h);
+    b.dataset.hold = h; b.style.setProperty('--len', holdnavn(h).length); b.onclick = () => { if (R) giv(h); else visRet(h); }; return b;
+  }));
+  // battle-skærmen deles i lige så mange skrå felter, som der er hold
+  const n = S.spillere.length;
+  $('battle').querySelectorAll('.halv').forEach(x => x.remove());
+  $('battle').prepend(...holdene().map(h => { const v = (h - 1) / n * 100, hj = h / n * 100, k = h === 1 ? [0, 0] : [v + 9, v - 9], q = h === n ? [100, 100] : [hj + 9, hj - 9]; const d = malet(el('div', { className: 'halv' }), h); d.style.clipPath = `polygon(${k[0]}% 0,${q[0]}% 0,${q[1]}% 100%,${k[1]}% 100%)`; d.style.setProperty('--fra', h % 2 ? '-70%' : '70%'); return d; }));
+  document.body.style.setProperty('--battle', `linear-gradient(110deg,${holdene().map(h => `${farve(h)[0]} ${(h - 1) / n * 100}% ${h / n * 100}%`).join(',')})`);
+}
+function visHold() { for (const h of holdene()) if ($('tal' + h)) $('tal' + h).textContent = S.point[h] || 0; }
 function tilTavle() {
   R = null; runde++; document.body.classList.remove('kan-give', 'er-battle', 'moerk'); lyd.sangStop(); stopUr();
   document.querySelectorAll('.felt').forEach(b => { const br = S.brugt.includes(b.dataset.id); b.classList.toggle('brugt', br); b.classList.remove('valgt'); b.disabled = br; });
   $('t-battle').disabled = !S.battles.length; $('t-battle').textContent = S.battles.length ? `Battle nu (${S.battles.length})` : 'Ingen battles tilbage';
-  visHold(); skaerm('tavle'); lyd.musik('lobby'); gem(); udsend();
+  bygHold(); skaerm('tavle'); lyd.musik('lobby'); gem(); udsend();
 }
 let laaser = false;
 async function aabnFelt(id, b) {
@@ -160,14 +184,15 @@ const gaelder = r => R === r;         // er vi stadig i samme runde efter en awa
 
 async function spoergsmaal(s, type, point) {
   runde++;
-  const r = R = { s, type, point, aaben: false, buzz: 0, buzzId: '', laast: new Set(), afsloeret: false, givet: 0 };
+  const r = R = { s, type, point, aaben: false, buzz: 0, buzzId: '', laast: new Set(), ude: S.spillere.indexOf(s.ikke || s.om) + 1, afsloeret: false, givet: 0 };
+  if (r.ude) r.laast.add(r.ude);         // den, det handler om, kan ikke trykke
   document.body.classList.toggle('moerk', type === 'million'); document.body.classList.toggle('er-battle', type === 'battle');
   const e = $('etiket'); e.className = ''; e.style.setProperty('--f', s.kat?.farve || '#f4b41a'); e.classList.toggle('lang', s.tekst.length > 75);
   e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
   $('q-kat').textContent = type === 'battle' ? 'Battle' : s.kat.navn; $('q-point').textContent = point; $('q-tekst').textContent = s.tekst;
-  const ikke = s.ikke || s.om; $('q-note').textContent = ikke ? (type === 'battle' ? `${ikke} må ikke svare` : ikke === 'Aske' ? '' : `${ikke} må ikke hjælpe`) : '';
+  $('q-note').textContent = s.ikke ? `${s.ikke} må ikke svare` : S.spillere.includes(s.om) ? `${s.om} må ikke svare` : '';
   $('q-svar').className = ''; $('q-svar').replaceChildren(); $('q-buzz').textContent = '';
-  for (const h of [1, 2]) $('giv' + h).textContent = `Giv ${point}`;
+  for (const h of holdene()) $('giv' + h).textContent = `Giv ${point}`;
   bygEkstra(r); knapper(); holdKnapper(); document.body.classList.add('kan-give'); skaerm('spoerg'); udsend();
   if (type !== 'battle' && S.brugt.length === ALLE.length - 1) { lyd.musik(null); await lyd.sig('sidste'); if (!gaelder(r)) return; }
   await stil(r);
@@ -208,7 +233,7 @@ function knapper() {
     if (r.sang && !r.afsloeret) ud.push(kn(lyd.sangSpiller() ? 'Pause' : 'Afspil sangen', () => { if (lyd.sangSpiller()) { lyd.sangPause(); plade(); } else startSang(r); }));
     if (!r.afsloeret) {
       if (r.type === 'sandt') ud.push(kn('Det er sandt', () => afsloerSandt(true)), kn('Det er falsk', () => afsloerSandt(false)));
-      else if (r.type === 'navn') { const alle = [...new Set([...S.hold[1], ...S.hold[2], ...S.spillere])]; ud.push(el('p', { className: 'hjaelp', textContent: 'Aske, hvem tænkte du på?' }), el('div', { className: 'navne' }, ...alle.map(n => kn(n, () => afsloerNavn(n))))); }
+      else if (r.type === 'navn') { const alle = S.spillere; ud.push(el('p', { className: 'hjaelp', textContent: 'Aske, hvem tænkte du på?' }), el('div', { className: 'navne' }, ...alle.map(n => kn(n, () => afsloerNavn(n))))); }
       else if (r.type !== 'battle' || r.sang) ud.push(kn('Vis svaret', () => afsloer()));
     }
     if (r.afsloeret || r.givet || r.type === 'battle') ud.push(kn('Til tavlen', () => luk(true), r.afsloeret || r.givet ? 'hoved' : ''));
@@ -226,41 +251,40 @@ function tryk(h, id) {
   const r = R; if (!r?.aaben || r.buzz || r.givet || r.laast.has(h)) return;
   r.aaben = false; r.buzz = h; r.buzzId = id; udsend();
   lyd.stille(); pauseUr(); lyd.sangPause(); plade(); lyd.musik(null);
-  lyd.sfx('buzz' + h); const e = $('etiket'); e.classList.remove('b1', 'b2'); void e.offsetWidth; e.classList.add('b' + h);
-  $('q-buzz').textContent = `Hold ${h}!`; konfetti(FARVE[h], 22, h === 1 ? .15 : .85, .95);
+  lyd.sfx('h_' + navnId(h)); const e = malet($('etiket'), h); e.classList.remove('bz'); void e.offsetWidth; e.classList.add('bz');
+  $('q-buzz').replaceChildren(holdnavn(h) + '!', el('small', { textContent: S.spillere[h - 1] })); $('q-buzz').style.setProperty('--len', holdnavn(h).length); konfetti(kast(h), 22, plads(h), .95);
   knapper(); holdKnapper();
-  setTimeout(() => { if (gaelder(r) && r.buzz === h && !r.givet) lyd.sig(`buzz${h}_${en(['a', 'b', 'c'])}`); }, 420);
+  setTimeout(() => { if (gaelder(r) && r.buzz === h && !r.givet) lyd.sig('k_' + navnId(h)); }, 1100);
 }
 async function forkert() {
   const r = R; if (!r?.buzz) return; const h = r.buzz;
-  r.laast.add(h); r.buzz = 0; r.buzzId = ''; $('etiket').classList.remove('b1', 'b2'); $('q-buzz').textContent = '';
+  r.laast.add(h); r.buzz = 0; r.buzzId = ''; $('etiket').classList.remove('bz'); $('q-buzz').textContent = '';
   $('etiket').querySelector('.laast')?.classList.replace('laast', 'forkert');
   lyd.sfx('forkert'); setTimeout(() => lyd.sfx('aww', { vol: .7 }), 350); knapper(); holdKnapper(); udsend();
-  const begge = r.laast.size === 2;
+  const alleUde = r.laast.size >= S.spillere.length;
   await vent(500); if (!gaelder(r)) return; await lyd.sig('no_' + en([1, 2, 3, 4]));
-  if (!gaelder(r) || r.buzz || r.givet || r.afsloeret || begge) return;
+  if (!gaelder(r) || r.buzz || r.givet || r.afsloeret || alleUde) return;
   await lyd.sig('frit'); if (!gaelder(r) || r.givet || r.afsloeret) return;
   if (r.sang) startSang(r); else if (r.type === 'million') startUr(r); else lyd.musik(r.type === 'battle' ? 'battle' : 'taenk');
   aabnBuzz(r);
 }
 
 /* ---------- point ---------- */
-function saetPoint(h, d) { S.point[h] += d; visHold(); const t = $('tal' + h); t.classList.remove('hop'); void t.offsetWidth; t.classList.add('hop'); gem(); udsend(); }
+function saetPoint(h, d) { S.point[h] = (S.point[h] || 0) + d; visHold(); const t = $('tal' + h); t.classList.remove('hop'); void t.offsetWidth; t.classList.add('hop'); gem(); udsend(); }
 async function giv(h) {
   const r = R; if (!r || r.givet) return;
   r.givet = h; r.aaben = false; r.buzz = 0; S.log.push([h, r.point]); saetPoint(h, r.point);
-  pauseUr(); lyd.musik(null); lyd.sangPause(); plade(); $('etiket').classList.remove('b1', 'b2'); $('q-buzz').textContent = '';
+  pauseUr(); lyd.musik(null); lyd.sangPause(); plade(); $('etiket').classList.remove('bz'); $('q-buzz').textContent = '';
   lyd.sfx('rigtig'); setTimeout(() => lyd.sfx('moenter', { vol: .8 }), 350); setTimeout(() => lyd.sfx('jubel', { vol: .8 }), 500);
-  konfetti(FARVE[h], 90, h === 1 ? .22 : .78, .9);
+  konfetti(kast(h), 90, plads(h), .9);
   if (!r.afsloeret && !['sandt', 'navn'].includes(r.type) && (r.type !== 'battle' || r.sang)) visSvar(r);
   knapper(); holdKnapper();
   await vent(500); if (!gaelder(r)) return;
-  if (await lyd.sig('ok_' + en([1, 2, 3, 4])) && gaelder(r)) await lyd.sig('point_' + h);
+  if (await lyd.sig('ok_' + en([1, 2, 3, 4])) && gaelder(r)) await lyd.sig('p_' + navnId(h));
 }
-document.querySelectorAll('.holdknap').forEach(b => { b.onclick = () => { const h = +b.dataset.hold; if (R) giv(h); else visRet(h); }; });
 
 function visRet(h) {
-  $('ret-titel').textContent = `Ret point for hold ${h}`;
+  $('ret-titel').textContent = `Ret point for ${holdnavn(h)}`;
   $('ret-knapper').replaceChildren(...[-100, -50, 50, 100].map(d => { const b = el('button', { className: 'knap', textContent: (d > 0 ? '+' : '−') + Math.abs(d) }); b.onclick = () => { S.log.push([h, d]); saetPoint(h, d); lyd.sfx('pop'); $('ret-fortryd').disabled = false; }; return b; }));
   $('ret-fortryd').disabled = !S.log.length; $('ret').showModal();
 }
@@ -349,13 +373,14 @@ $('q-tilbage').onclick = () => luk(!!(R?.afsloeret || R?.givet));
 /* ---------- slut ---------- */
 async function slut() {
   lyd.musik(null); lyd.stille(); lyd.sfx('trommer'); await vent(2700);
-  const [a, b] = [S.point[1], S.point[2]], v = a === b ? 0 : a > b ? 1 : 2;
-  const s = $('slut'); s.className = 'skaerm s' + v; $('slut-top').textContent = v ? 'Vinderen er' : 'Det ender'; $('slut-navn').textContent = v ? `Hold ${v}` : 'Uafgjort'; $('slut-folk').textContent = v ? S.hold[v].join(', ') : '';
-  $('slut-tal').textContent = `Hold 1: ${a} point. Hold 2: ${b} point.`; skaerm('slut'); udsend();
-  if (v) { lyd.musik('vinder'); lyd.sfx('jubel'); const kast = () => { if (document.body.dataset.skaerm === 'slut') { konfetti([...FARVE[v], '#f4b41a'], 70, .15 + Math.random() * .7, 1); setTimeout(kast, 1500); } }; kast(); }
-  await vent(900); lyd.sig(v ? 'vind_' + v : 'uafgjort');
+  const stilling = holdene().map(h => [h, S.point[h] || 0]).sort((a, b) => b[1] - a[1]), v = stilling[0][1] === stilling[1]?.[1] ? 0 : stilling[0][0];
+  const s = $('slut'); s.className = 'skaerm' + (v ? ' vundet' : ''); if (v) malet(s, v);
+  const navn = v ? holdnavn(v) : 'Uafgjort'; $('slut-top').textContent = v ? 'Vinderen er' : 'Det ender'; $('slut-navn').textContent = navn; $('slut-navn').style.setProperty('--len', navn.length); $('slut-folk').textContent = v ? S.spillere[v - 1] : '';
+  $('slut-tal').replaceChildren(...stilling.map(([h, p]) => el('p', { textContent: `${holdnavn(h)} (${S.spillere[h - 1]}): ${p} point` }))); skaerm('slut'); udsend();
+  if (v) { lyd.musik('vinder'); lyd.sfx('jubel'); const fest = () => { if (document.body.dataset.skaerm === 'slut') { konfetti([...kast(v), '#f4b41a'], 70, .15 + Math.random() * .7, 1); setTimeout(fest, 1500); } }; fest(); }
+  await vent(900); lyd.sig(v ? 'v_' + navnId(v) : 'uafgjort');
 }
 $('slut-tilbage').onclick = () => { lyd.stille(); tilTavle(); };
-$('nyt-spil').onclick = () => { lyd.stille(); S = nytSpil({ kode: S.kode, spillere: S.spillere }); gem(); visHold(); tilLobby(); lyd.musik('lobby'); };
+$('nyt-spil').onclick = () => { lyd.stille(); S = nytSpil({ kode: S.kode, spillere: S.spillere }); gem(); tilLobby(); lyd.musik('lobby'); };
 
 window.__spil = { get S() { return S; }, get R() { return R; }, tryk, lyd };   // til fejlsøgning

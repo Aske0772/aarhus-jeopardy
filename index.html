@@ -10,8 +10,8 @@
 <title>Århus Jeopardy</title>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/faelles.css">
-<link rel="stylesheet" href="css/vaert.css">
+<link rel="stylesheet" href="css/faelles.css?v=2">
+<link rel="stylesheet" href="css/vaert.css?v=2">
 </head>
 <body data-skaerm="start">
 
@@ -29,32 +29,32 @@
     <ul id="spillere"></ul>
     <form id="ny-spiller"><input id="ny-navn" maxlength="14" autocomplete="off" placeholder="Tilføj navn" aria-label="Tilføj navn"><button class="knap lys" type="submit">Tilføj</button></form>
     <div class="raekke">
-      <button id="til-mix" class="knap stor">Mix hold</button>
+      <button id="til-mix" class="knap stor">Find holdnavne</button>
       <button id="start-spil" class="knap lys">Start spillet</button>
     </div>
     <p id="sang-status" class="lille"></p>
   </div>
   <div class="brik">
     <div id="qr"></div>
-    <p class="brik-tekst">Scan, og vælg blåt eller rødt hold</p>
+    <p class="brik-tekst">Scan, og vælg dit navn</p>
     <p class="brik-url" id="buzz-url"></p>
     <p class="brik-kode">Kode <b id="kode"></b></p>
-    <div class="mobiler"><span class="m1"><b id="mob1">0</b> på blåt</span><span class="m2"><b id="mob2">0</b> på rødt</span></div>
+    <div class="mobiler" id="mobiler"></div>
     <p class="lille" id="net-status">Forbinder …</p>
   </div>
 </section>
 
 <section id="mix" class="skaerm">
-  <div class="mixhold b1"><h2>Blåt hold</h2><ol id="mix1"></ol></div>
-  <div class="hjulboks">
-    <div class="hjul-ydre"><canvas id="hjul" width="900" height="900" aria-label="Lykkehjul med navne"></canvas><div id="viser"></div></div>
-    <div class="raekke midt" id="mix-knapper">
+  <div class="hjulboks"><div class="hjul-ydre"><canvas id="hjul" width="1100" height="1100" aria-label="Lykkehjul med holdnavne"></canvas><div id="viser"></div></div></div>
+  <div class="daabsboks">
+    <h2>Hvad skal I hedde?</h2>
+    <ol id="daabsliste"></ol>
+    <div class="raekke" id="mix-knapper">
       <button id="mix-start" class="knap stor">Drej hjulet</button>
-      <button id="mix-igen" class="knap lys" hidden>Mix igen</button>
       <button id="mix-spil" class="knap stor" hidden>Start spillet</button>
+      <button id="mix-igen" class="knap lys" hidden>Drej alle om</button>
     </div>
   </div>
-  <div class="mixhold b2"><h2>Rødt hold</h2><ol id="mix2"></ol></div>
   <div id="mix-navn" aria-live="polite"></div>
 </section>
 
@@ -94,18 +94,15 @@
   <div class="raekke midt"><button id="nyt-spil" class="knap stor">Nyt spil</button><button id="slut-tilbage" class="knap lys">Tilbage til tavlen</button></div>
 </section>
 
-<footer id="hold">
-  <button class="holdknap h1" data-hold="1"><span class="hn"><b>Hold 1</b><small id="folk1"></small></span><span class="giv" id="giv1"></span><span class="tal" id="tal1">0</span></button>
-  <button class="holdknap h2" data-hold="2"><span class="tal" id="tal2">0</span><span class="giv" id="giv2"></span><span class="hn"><b>Hold 2</b><small id="folk2"></small></span></button>
-</footer>
+<footer id="hold"></footer>
 
-<div id="battle" aria-hidden="true"><div class="halv v1"></div><div class="halv v2"></div><strong>Battle!</strong></div>
+<div id="battle" aria-hidden="true"><strong>Battle!</strong></div>
 <dialog id="ret"><h2 id="ret-titel"></h2><div class="raekke midt" id="ret-knapper"></div><div class="raekke midt"><button class="knap lys" id="ret-fortryd">Fortryd sidste point</button><button class="knap" id="ret-luk">Luk</button></div></dialog>
 <dialog id="mobil"><div class="brik"><div id="qr2"></div><p class="brik-url" id="buzz-url2"></p><p class="brik-kode">Kode <b id="kode2"></b></p></div><button class="knap" id="mobil-luk">Luk</button></dialog>
 <canvas id="konfetti" aria-hidden="true"></canvas>
 
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/vaert.js"></script>
+<script type="module" src="js/vaert.js?v=2"></script>
 </body>
 </html>

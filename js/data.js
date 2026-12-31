@@ -1,9 +1,25 @@
 // Alt indhold i spillet ligger her: navne, spørgsmål, battles og sange.
 // Ændrer du en tekst, siger stemmen stadig den gamle, til lydfilen i audio/vo/ (samme id) er skiftet.
 
-export const SPILLERE = ['Iller', 'Kejser', 'Ulle', 'Jyt Dyt', 'Spinaten'];
-export const NAVNE_LYD = { 'Iller': 'n_iller', 'Kejser': 'n_kejser', 'Ulle': 'n_ulle', 'Jyt Dyt': 'n_jytdyt', 'Spinaten': 'n_spinaten' };
-export const MAKKERE = [['Iller', 'Ulle', 'Jyt Dyt'], ['Kejser', 'Spinaten']];
+export const SPILLERE = ['Iller', 'Jyt Dyt', 'Ipsen'];
+export const NAVNE_LYD = { 'Iller': 'n_iller', 'Jyt Dyt': 'n_jytdyt', 'Ipsen': 'n_ipsen', 'Spinaten': 'n_spinaten' };
+
+// Holdnavnene på hjulet. Hvert navn har sin egen knaplyd (audio/sfx/h_<id>.mp3)
+// og fire stemmelinjer: d_ (dåb), k_ (kald), p_ (point) og v_ (vinder).
+export const HOLDNAVNE = [
+  { id: 'vaadefis', navn: 'Våde Fis' },
+  { id: 'stivkuling', navn: 'Stiv Kuling' },
+  { id: 'bollebanden', navn: 'Bollebanden' },
+  { id: 'brunstigeelge', navn: 'Brunstige Elge' },
+  { id: 'morgenrejsningen', navn: 'Morgenrejsningen' },
+  { id: 'noeddeknaekkerne', navn: 'Nøddeknækkerne' },
+  { id: 'slappepoelser', navn: 'Slappe Pølser' },
+  { id: 'bagdoersbanden', navn: 'Bagdørsbanden' },
+  { id: 'numsegnubberne', navn: 'Numsegnubberne' },
+  { id: 'koldekugler', navn: 'Kolde Kugler' },
+];
+// Én farve pr. spiller, i rækkefølge: [klar, mørk, lys]
+export const FARVER = [['#1b57f0', '#0b2f9c', '#8fb0ff'], ['#e3242b', '#8f0f17', '#ff9a9d'], ['#7a2be0', '#3f0f8a', '#cdaaff'], ['#d65f00', '#7c3500', '#ffc08a'], ['#c4156c', '#6e063a', '#ff9acb'], ['#08848a', '#034a4e', '#8be0e4']];
 
 export const KATEGORIER = [
   {
@@ -12,9 +28,7 @@ export const KATEGORIER = [
       { id: 'sf1', point: 250, om: 'Spinaten', tekst: 'Spinaten har været i arresten i 1 dag, fordi han sov under juletræet i Bruuns Galleri.' },
       { id: 'sf2', point: 250, om: 'Jyt Dyt', tekst: 'Jyt Dyt har kysset med Kesi.' },
       { id: 'sf3', point: 250, om: 'Iller', tekst: 'Illers craving er franske hotdogs.' },
-      { id: 'sf4', point: 250, om: 'Ulle', tekst: 'Regn kan ødelægge en feriedag for Ulle.' },
       { id: 'sf5', point: 250, om: 'Aske', tekst: 'Aske har tjent 2600 kr. på at sælge Pokémon-kort.' },
-      { id: 'sf6', point: 250, om: 'Kejser', tekst: 'Kejser har engang lagt an på sin lærer.' },
     ],
   },
   {
@@ -67,8 +81,6 @@ export const BATTLES = [
   { id: 'b_astrid', tekst: 'Hvilket supermarked er Astrids yndlings?', ikke: 'Astrid' },
   { id: 'b_ipsen', tekst: 'Ipsen blev engang jagtet af 12 tyrkere, men hvorfor?', ikke: 'Ipsen', note: 'Tættest på vinder. Værten afgør svaret.' },
   { id: 'b_jytdyt', tekst: 'Hvilke dressinger er Jyt Dyts favorit i en fransk hotdog?', ikke: 'Jyt Dyt' },
-  { id: 'b_ulle', tekst: 'Hvad er Ulles favoritslik?', ikke: 'Ulle' },
-  { id: 'b_kejser', tekst: 'Hvad har Kejsers bowlingkugle kostet?', ikke: 'Kejser', note: 'Tættest på beløbet vinder.' },
 ];
 export const BATTLE_POINT = 250;
 
@@ -90,11 +102,11 @@ export const SANGPULJE = {
   ],
 };
 
-export const VO = ['intro', 'mix_start', 'mix_done', ...Object.values(NAVNE_LYD), 'til_blaa', 'til_roed',
-  'buzz1_a', 'buzz1_b', 'buzz1_c', 'buzz2_a', 'buzz2_b', 'buzz2_c', 'ok_1', 'ok_2', 'ok_3', 'ok_4', 'no_1', 'no_2', 'no_3', 'no_4',
-  'point_1', 'point_2', 'frit', 'vind_1', 'vind_2', 'uafgjort', 'sidste', 'sandt', 'falsk', 'tilb_intro', 'tilb_svar',
+export const VO = ['intro', 'mix_start', 'mix_done', ...Object.values(NAVNE_LYD), 
+  ...HOLDNAVNE.flatMap(h => ['d_', 'k_', 'p_', 'v_'].map(f => f + h.id)), 'ok_1', 'ok_2', 'ok_3', 'ok_4', 'no_1', 'no_2', 'no_3', 'no_4',
+  'frit', 'uafgjort', 'sidste', 'sandt', 'falsk', 'tilb_intro', 'tilb_svar',
   'baby_intro', 'baby_10', 'baby_slut', 'battle_1', 'battle_2', 'battle_3',
   ...KATEGORIER.flatMap(k => k.spm.flatMap(s => ['fakta', 'sang', 'million'].includes(k.type) ? [s.id, s.id + '_s'] : [s.id])),
   ...BATTLES.map(b => b.id)];
-export const SFX = ['buzz1', 'buzz2', 'rigtig', 'forkert', 'jubel', 'aww', 'trommer', 'alarm', 'tik', 'lander', 'vaelg', 'afslor', 'gong', 'ur', 'moenter', 'airhorn', 'pop'];
+export const SFX = [...HOLDNAVNE.map(h => 'h_' + h.id), 'rigtig', 'forkert', 'jubel', 'aww', 'trommer', 'alarm', 'tik', 'lander', 'vaelg', 'afslor', 'gong', 'ur', 'moenter', 'airhorn', 'pop'];
 export const MUSIK = ['lobby', 'taenk', 'battle', 'baby90', 'hjul', 'vinder'];

@@ -1,5 +1,5 @@
 // Al lyd kører gennem WebAudio, så musikken kan dæmpes under stemmen (iPad ignorerer <audio>.volume).
-import { VO, SFX, MUSIK } from './data.js';
+import { VO, SFX, MUSIK } from './data.js?v=2';
 
 const AC = window.AudioContext || window.webkitAudioContext;
 let ctx, master, busMusik, busVo, busSfx, busSang;
@@ -14,7 +14,7 @@ export async function hentAlt(fremdrift) {
   const hent = async id => {
     for (let f = 0; f < 3; f++) {
       try {
-        const r = await fetch(`audio/${id}.mp3`);
+        const r = await fetch(`audio/${id}.mp3?v=2`);
         if (!r.ok) throw new Error(r.status);
         raa.set(id, await r.arrayBuffer());
         break;
@@ -40,7 +40,7 @@ export function taend() {
 }
 export const afkod = ab => new Promise((ok, nej) => { const p = ctx.decodeAudioData(ab.slice(0), ok, nej); p?.catch?.(nej); });
 export async function forbered() {
-  const korte = [...SFX.map(i => 'sfx/' + i), ...VO.filter(i => /^(buzz|n_|til_)/.test(i)).map(i => 'vo/' + i)];
+  const korte = [...SFX.map(i => 'sfx/' + i), ...VO.filter(i => /^(n_|k_)/.test(i)).map(i => 'vo/' + i)];
   await Promise.all(korte.map(async id => { if (raa.has(id)) try { klar.set(id, await afkod(raa.get(id))); } catch { /* spil uden */ } }));
 }
 async function buffer(id) {

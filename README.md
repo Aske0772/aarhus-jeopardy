@@ -1,6 +1,6 @@
 # Århus Jeopardy
 
-Festquiz til tablet med buzzere på mobilerne. Værtsskærmen er forsiden, og mobilerne går på `/buzz/` via QR-koden.
+Festquiz til tablet med buzzere på mobilerne. Hver spiller er sit eget hold, og et lykkehjul giver ham et holdnavn med sin egen knaplyd. Værtsskærmen er forsiden, og mobilerne går på `/buzz/` via QR-koden.
 
 - Alt indhold (navne, spørgsmål, battles, sange) ligger i `js/data.js`.
 - Stemme, musik og lydeffekter ligger i `audio/` og er lavet i ElevenLabs. Lydfilen til et spørgsmål hedder det samme som spørgsmålets `id`.
