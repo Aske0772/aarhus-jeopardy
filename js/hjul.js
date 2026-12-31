@@ -1,5 +1,5 @@
 // Lykkehjulet. Hvem der bliver trukket, er bestemt på forhånd; hjulet lander bare flot på navnet.
-import { sfx } from './lyd.js?v=2';
+import { sfx } from './lyd.js?v=3';
 const FARVER = ['#f4b41a', '#f6f1e3', '#ff86ab', '#ffb48a', '#c3b0ff', '#7fd6a8', '#ffe27a', '#9fc3ff', '#ffa28f', '#d9f0a3'];
 const TAU = Math.PI * 2;
 

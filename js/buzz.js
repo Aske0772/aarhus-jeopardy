@@ -1,5 +1,5 @@
-import { forbind, tilfaeldigId } from './net.js?v=2';
-import { FARVER } from './data.js?v=2';
+import { forbind, tilfaeldigId } from './net.js?v=3';
+import { FARVER } from './data.js?v=3';
 const $ = id => document.getElementById(id);
 const husk = { get: k => { try { return localStorage.getItem('aaj-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('aaj-' + k, v); } catch { /* privat fane */ } } };
 let mig = null; try { mig = sessionStorage.getItem('aaj-id'); } catch { /* */ }

@@ -1,9 +1,9 @@
-import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=2';
-import * as lyd from './lyd.js?v=2';
-import { forbind, nyKode } from './net.js?v=2';
-import { findSang, forberedSange } from './sange.js?v=2';
-import { lavHjul } from './hjul.js?v=2';
-import { konfetti } from './konfetti.js?v=2';
+import { SPILLERE, NAVNE_LYD, HOLDNAVNE, FARVER, KATEGORIER, BATTLES, BATTLE_POINT, SANGPULJE } from './data.js?v=3';
+import * as lyd from './lyd.js?v=3';
+import { forbind, nyKode } from './net.js?v=3';
+import { findSang, forberedSange } from './sange.js?v=3';
+import { lavHjul } from './hjul.js?v=3';
+import { konfetti } from './konfetti.js?v=3';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...born) => { const e = Object.assign(document.createElement(tag), props); e.append(...born); return e; };
@@ -64,7 +64,7 @@ setInterval(udsend, 1500);
 setInterval(() => { let aendret = false; for (const [id, m] of mobiler) if (Date.now() - m.set > 14000) { mobiler.delete(id); aendret = true; } if (aendret) visMobiler(); }, 3000);
 function visMobiler() {
   const med = n => [...mobiler.values()].some(m => m.spiller === n);
-  $('mobiler').replaceChildren(...S.spillere.map((n, i) => malet(el('span', { className: med(n) ? 'klar' : '', textContent: `${n}: ${med(n) ? 'klar' : 'mangler'}` }), i + 1)));
+  $('mobiler').replaceChildren(...S.spillere.map((n, i) => malet(el('span', { className: med(n) ? 'klar' : '', textContent: med(n) ? `${n} ✓` : n, ariaLabel: `${n}: ${med(n) ? 'klar' : 'mangler'}` }), i + 1)));
   $('t-mobil').textContent = `Mobiler (${S.spillere.filter(med).length} af ${S.spillere.length})`;
 }
 // Uden for et spørgsmål må knappen trykkes frit, så holdets lyd kommer hver gang.
